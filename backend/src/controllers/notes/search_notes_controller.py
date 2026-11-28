@@ -1,6 +1,6 @@
 from sqlmodel import Session
 
-from app.domain.models import Note
+from src.domain.models import Note
 from src.services.notes.search_notes_service import search_notes_service
 
 

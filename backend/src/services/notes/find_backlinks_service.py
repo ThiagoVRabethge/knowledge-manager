@@ -1,4 +1,4 @@
-from app.domain.models import Note
+from src.domain.models import Note
 from src.services.notes.extract_wiki_links_service import extract_wiki_links_service
 
 

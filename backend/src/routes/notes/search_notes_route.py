@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
 
-from app.domain.models import User
 from src.controllers.notes.search_notes_controller import search_notes_controller
+from src.domain.models import User
 from src.infra.database import get_session
 from src.infra.security import get_current_user
 from src.schemas.notes.note_read_schema import NoteRead

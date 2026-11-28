@@ -6,9 +6,9 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import App from "./App";
 import "./index.css";
 
-const theme = localStorage.getItem("theme") || "dark";
-document.documentElement.dataset.bsTheme = theme;
-document.documentElement.classList.add(theme);
+document.documentElement.dataset.bsTheme = "dark";
+document.documentElement.classList.remove("light");
+document.documentElement.classList.add("dark");
 
 const params = new URLSearchParams(window.location.search);
 if (window.opener && params.get("state") === "knowledge-sync" && params.get("code")) {

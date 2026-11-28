@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
-import { API_URL } from "@/lib/utils";
+import { Button } from "@/components/Button";
+import { API_URL } from "@/config/apiUrl";
 import { CheckCircle2, Github, Loader2 } from "lucide-react";
 import { useCallback, useState } from "react";
 
@@ -73,11 +73,11 @@ export function GithubSyncButton() {
       size="icon"
       onClick={handleSync}
       disabled={!GITHUB_CLIENT_ID || syncing}
-      className="h-9 w-9"
+      className="square-control"
       title={lastSync ? `Último sync: ${lastSync}` : "Reautorizar GitHub"}
     >
-      {syncing ? <Loader2 className="h-4 w-4 animate-spin" /> : lastSync ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Github className="h-4 w-4" />}
-      <span className="sr-only">Sync GitHub</span>
+      {syncing ? <Loader2 className="icon-sm animate-spin" /> : lastSync ? <CheckCircle2 className="icon-sm text-body" /> : <Github className="icon-sm" />}
+      <span className="visually-hidden">Sync GitHub</span>
     </Button>
   );
 }

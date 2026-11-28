@@ -5,7 +5,7 @@ from fastapi import Depends, HTTPException, Request, status
 from jose import JWTError, jwt
 from sqlmodel import Session
 
-from app.domain.models import User
+from src.domain.models import User
 from src.infra.database import get_session
 from src.infra.settings import settings
 
@@ -21,9 +21,10 @@ def _prepare_password(password: str) -> str:
 def verify_password(plain: str, hashed: str) -> bool:
     try:
         return password_hasher.verify(hashed, _prepare_password(plain))
-    except argon2.exceptions.VerifyMismatchError:
-        return False
-    except Exception:
+    except (
+        argon2.exceptions.VerificationError,
+        argon2.exceptions.InvalidHashError,
+    ):
         return False
 
 

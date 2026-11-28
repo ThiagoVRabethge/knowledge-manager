@@ -16,8 +16,8 @@ export function WikiAutocomplete({ textareaRef, onSelect, onCreateNote, allNotes
 
     const style = window.getComputedStyle(ta);
     const div = document.createElement("div");
-    div.style.position = "absolute";
-    div.style.visibility = "hidden";
+    div.style.position = "position-absolute";
+    div.style.visibility = "d-none";
     div.style.whiteSpace = "pre-wrap";
     div.style.wordWrap = "break-word";
     div.style.overflowWrap = "break-word";
@@ -155,35 +155,35 @@ export function WikiAutocomplete({ textareaRef, onSelect, onCreateNote, allNotes
 
   return (
     <div
-      className="fixed z-50 min-w-[240px] max-w-[360px] bg-popover border rounded-lg shadow-lg py-1"
+      className="position-fixed z-layer min-width-list content-width-sm surface border rounded-3 shadow py-1"
       style={{ top: position.top, left: position.left }}
     >
       {suggestions.map((note, idx) => (
         <button
           key={note.id}
           onClick={() => insertWikiLink(note.title)}
-          className={`flex items-center gap-2 w-full px-3 py-2 text-sm text-left transition-colors ${
+          className={`d-flex align-items-center gap-2 w-100 px-3 py-2 small text-start transition-fast ${
             idx === selectedIndex
-              ? "bg-accent text-accent-foreground"
-              : "hover:bg-accent/50"
+              ? "bg-body-secondary text-body"
+              : "hover-surface"
           }`}
         >
-          <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          <span className="truncate">{note.title}</span>
+          <FileText className="icon-xs flex-shrink-0 text-secondary" />
+          <span className="text-truncate">{note.title}</span>
         </button>
       ))}
 
       {hasCreateOption && (
         <button
           onClick={() => handleCreateNewNote(searchTerm.trim())}
-          className={`flex items-center gap-2 w-full px-3 py-2 text-sm text-left transition-colors border-t ${
+          className={`d-flex align-items-center gap-2 w-100 px-3 py-2 small text-start transition-fast border-top ${
             selectedIndex === suggestions.length
-              ? "bg-accent text-accent-foreground"
-              : "hover:bg-accent/50 text-muted-foreground"
+              ? "bg-body-secondary text-body"
+              : "hover-surface text-secondary"
           }`}
         >
-          <Plus className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">Criar nota "{searchTerm.trim()}"</span>
+          <Plus className="icon-xs flex-shrink-0" />
+          <span className="text-truncate">Criar nota "{searchTerm.trim()}"</span>
         </button>
       )}
     </div>

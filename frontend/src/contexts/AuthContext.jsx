@@ -1,4 +1,5 @@
-import { API_URL, authFetch } from "@/lib/utils";
+import { API_URL } from "@/config/apiUrl";
+import { authFetch } from "@/services/authFetch";
 import { createContext, useContext, useEffect, useState } from "react";
 
 const AuthContext = createContext(null);

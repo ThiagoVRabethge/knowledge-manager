@@ -1,6 +1,6 @@
 from sqlmodel import Session
 
-from app.domain.models import Note
+from src.domain.models import Note
 from src.repositories.notes.get_notes_by_user_repository import (
     get_notes_by_user_repository,
 )

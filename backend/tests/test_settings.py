@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
+from src.infra.database import database_url_for_driver
 from src.infra.settings import Settings
 
 
@@ -41,3 +42,14 @@ def test_production_accepts_postgresql_with_configured_secret():
     )
 
     assert settings.environment == "production"
+
+
+def test_postgresql_url_selects_installed_psycopg_driver():
+    assert (
+        database_url_for_driver("postgresql://user:pass@localhost/db")
+        == "postgresql+psycopg://user:pass@localhost/db"
+    )
+    assert (
+        database_url_for_driver("postgresql+psycopg://user:pass@localhost/db")
+        == "postgresql+psycopg://user:pass@localhost/db"
+    )

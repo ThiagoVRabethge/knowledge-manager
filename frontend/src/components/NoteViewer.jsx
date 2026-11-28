@@ -92,7 +92,7 @@ export function NoteViewer({ content, onLinkClick, onContentChange }) {
                     return (
                       <button
                         onClick={() => onLinkClick?.(title)}
-                        className="inline text-primary underline underline-offset-4 hover:text-primary/80 font-medium cursor-pointer bg-transparent border-0 p-0"
+                        className="d-inline text-primary text-decoration-underline text-underline-offset hover-text-body fw-medium cursor-pointer bg-transparent border-0 p-0"
                       >
                         {children}
                       </button>
@@ -103,7 +103,7 @@ export function NoteViewer({ content, onLinkClick, onContentChange }) {
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-primary underline underline-offset-4"
+                      className="text-primary text-decoration-underline text-underline-offset"
                     >
                       {children}
                     </a>
@@ -116,17 +116,17 @@ export function NoteViewer({ content, onLinkClick, onContentChange }) {
           );
         } else {
           return (
-            <ul key={idx} className="space-y-1">
+            <ul key={idx} className="d-grid gap-1">
               {block.items.map((item) => (
-                <li key={item.lineIndex} className="flex items-start gap-2">
+                <li key={item.lineIndex} className="d-flex align-items-start gap-2">
                   <input
                     type="checkbox"
                     checked={item.checked}
                     onChange={() => handleToggle(item)}
-                    className="mt-1 h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-ring focus:ring-offset-1"
+                    className="form-check-input mt-1"
                   />
 
-                  <span className={item.checked ? "line-through text-muted-foreground" : ""}>
+                  <span className={item.checked ? "text-decoration-line-through text-secondary" : ""}>
                     {item.text}
                   </span>
                 </li>

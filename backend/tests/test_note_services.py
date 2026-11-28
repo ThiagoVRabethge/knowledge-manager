@@ -3,11 +3,10 @@ from fastapi import HTTPException
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
-from app.domain.models import Folder, Note, User
-from app.main import app
-from app.use_cases.github_sync import GithubSyncUseCase
+from src.domain.models import Folder, Note, User
 from src.infra.database import get_session
 from src.infra.security import get_current_user
+from src.main import app
 from src.schemas.notes.note_create_schema import NoteCreate
 from src.services.notes.create_note_service import create_note_service
 from src.services.notes.find_backlinks_service import find_backlinks_service
@@ -39,8 +38,7 @@ def create_user(session: Session, email: str) -> User:
     return user
 
 
-def test_note_create_search_and_folder_filter(session, monkeypatch):
-    monkeypatch.setattr(GithubSyncUseCase, "sync_user_data", lambda self, user_id: None)
+def test_note_create_search_and_folder_filter(session):
     user = create_user(session, "notes@example.com")
     folder = Folder(id="folder-1", name="Folder", user_id=user.id)
     session.add(folder)
@@ -99,8 +97,6 @@ def test_note_routes_preserve_http_contract(client, session, monkeypatch):
 
     monkeypatch.setitem(app.dependency_overrides, get_session, override_session)
     monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: user)
-    monkeypatch.setattr(GithubSyncUseCase, "sync_user_data", lambda self, user_id: None)
-
     target_response = client.post(
         "/notes", json={"title": "Target", "content": "target body"}
     )

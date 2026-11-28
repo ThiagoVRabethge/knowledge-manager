@@ -1,0 +1,86 @@
+import uuid
+from datetime import UTC, datetime
+from typing import Optional
+
+from sqlmodel import Field, Relationship, SQLModel
+
+
+def generate_uuid() -> str:
+    return str(uuid.uuid4())
+
+
+class User(SQLModel, table=True):
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    email: str = Field(index=True, unique=True)
+    hashed_password: str
+    github_access_token: str | None = Field(default=None, nullable=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class FolderBase(SQLModel):
+    name: str = Field(index=True)
+    parent_id: str | None = Field(default=None, foreign_key="folder.id", index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class Folder(FolderBase, table=True):
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    user_id: str = Field(foreign_key="user.id", index=True)
+    notes: list["Note"] = Relationship(back_populates="folder")
+    parent: Optional["Folder"] = Relationship(
+        back_populates="children", sa_relationship_kwargs={"remote_side": "Folder.id"}
+    )
+    children: list["Folder"] = Relationship(back_populates="parent")
+
+
+class NoteBase(SQLModel):
+    title: str = Field(index=True)
+    content: str = Field(default="")
+    folder_id: str | None = Field(default=None, foreign_key="folder.id", index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class Note(NoteBase, table=True):
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    user_id: str = Field(foreign_key="user.id", index=True)
+    folder: Folder | None = Relationship(back_populates="notes")
+
+
+class CollectionBase(SQLModel):
+    name: str = Field(index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class Collection(CollectionBase, table=True):
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    user_id: str = Field(foreign_key="user.id", index=True)
+    items: list["CollectionItem"] = Relationship(back_populates="collection")
+
+
+class CollectionItemBase(SQLModel):
+    title: str = Field(index=True)
+    url: str
+    description: str = Field(default="")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class CollectionItem(CollectionItemBase, table=True):
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    collection_id: str = Field(foreign_key="collection.id", index=True)
+    collection: Collection | None = Relationship(back_populates="items")
+
+
+class NoteTemplateBase(SQLModel):
+    name: str = Field(index=True)
+    content: str = Field(default="")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class NoteTemplate(NoteTemplateBase, table=True):
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    user_id: str = Field(foreign_key="user.id", index=True)

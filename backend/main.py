@@ -1,6 +1,3 @@
-def main():
-    print("Hello from backend!")
+from src.main import app
 
-
-if __name__ == "__main__":
-    main()
+__all__ = ["app"]

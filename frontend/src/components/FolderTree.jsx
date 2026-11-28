@@ -1,71 +1,69 @@
-import { Folder, FileText, Trash2, ChevronRight, ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
+import {
+  ChevronDown,
+  ChevronRight,
+  FilePlus2,
+  Folder,
+  FolderPlus,
+  Trash2,
+} from "lucide-react";
+import { cn } from "@/lib/cn";
 import { CreateFolderDialog } from "./CreateFolderDialog";
 import { CreateNoteDialog } from "./CreateNoteDialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 export function FolderTreeNode({
-  node, level = 0, selectedNoteId, expandedIds, onToggleExpand,
-  onSelectNote, onCreateFolder, onCreateNote, onDeleteFolder, onDeleteNote,
+  node,
+  level = 0,
+  selectedNoteId,
+  expandedIds,
+  onToggleExpand,
+  onSelectNote,
+  onCreateFolder,
+  onCreateNote,
+  onDeleteFolder,
+  onDeleteNote,
 }) {
+  const children = node.children || [];
+  const notes = node.notes || [];
   const isExpanded = expandedIds.has(node.id);
-  const hasChildren = node.children.length > 0 || node.notes.length > 0;
+  const hasChildren = children.length > 0 || notes.length > 0;
 
   return (
-    <div className={cn("relative", level > 0 && "mt-0.5")}>
-      {level > 0 && (
-        <div
-          className="absolute left-[9px] top-0 bottom-0 w-px bg-border/60"
-          style={{ left: `${level * 20 - 11}px` }}
-        />
-      )}
-
-      <div
-        className={cn(
-          "flex items-center gap-1.5 py-1.5 pr-2 rounded-md group transition-colors",
-          level === 0 ? "hover:bg-accent/40" : "hover:bg-accent/30",
-          level > 0 && "ml-5"
-        )}
-      >
+    <div className="folder-node">
+      <div className="folder-row">
         <button
-          onClick={() => hasChildren && onToggleExpand(node.id)}
-          className={cn(
-            "p-0.5 rounded transition-opacity shrink-0",
-            hasChildren ? "opacity-100 hover:bg-accent" : "opacity-0"
-          )}
+          type="button"
+          className="folder-toggle"
+          aria-label={`${isExpanded ? "Recolher" : "Expandir"} pasta ${node.name}`}
+          aria-expanded={isExpanded}
+          onClick={() => onToggleExpand(node.id)}
         >
           {isExpanded ? (
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            <ChevronDown size={16} />
           ) : (
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+            <ChevronRight size={16} />
           )}
         </button>
-
-        <Folder
-          className={cn(
-            "h-4 w-4 shrink-0",
-            level === 0 ? "text-foreground/80" : "text-muted-foreground/70"
-          )}
-        />
-
-        <span
-          className={cn(
-            "text-sm truncate flex-1",
-            level === 0 ? "font-semibold text-foreground" : "font-medium text-foreground/80"
-          )}
+        <Folder size={17} className="folder-row-icon" aria-hidden="true" />
+        <button
+          type="button"
+          className="folder-name"
+          title={node.name}
+          onClick={() => onToggleExpand(node.id)}
         >
           {node.name}
-        </span>
-
-        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        </button>
+        <div className="folder-row-actions">
           <CreateFolderDialog
             parentId={node.id}
             onCreate={onCreateFolder}
             trigger={
-              <button className="p-1 rounded hover:bg-accent" title="Nova subpasta">
-                <Folder className="h-3 w-3 text-muted-foreground" />
+              <button
+                type="button"
+                className="icon-button folder-action"
+                title="Criar subpasta"
+                aria-label={`Criar subpasta em ${node.name}`}
+              >
+                <FolderPlus size={16} />
               </button>
             }
           />
@@ -73,90 +71,71 @@ export function FolderTreeNode({
             folderId={node.id}
             onCreate={onCreateNote}
             trigger={
-              <button className="p-1 rounded hover:bg-accent" title="Nova nota">
-                <FileText className="h-3 w-3 text-muted-foreground" />
+              <button
+                type="button"
+                className="icon-button folder-action"
+                title="Criar nota nesta pasta"
+                aria-label={`Criar nota em ${node.name}`}
+              >
+                <FilePlus2 size={16} />
               </button>
             }
           />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="p-1 rounded hover:bg-accent" title="Excluir pasta">
-                <Trash2 className="h-3 w-3 text-muted-foreground" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onClick={() => onDeleteFolder(node.id)}
-              >
-                Excluir pasta
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <button
+            type="button"
+            className="icon-button folder-action folder-delete"
+            title="Excluir pasta"
+            aria-label={`Excluir pasta ${node.name}`}
+            onClick={() => onDeleteFolder(node.id)}
+          >
+            <Trash2 size={15} />
+          </button>
         </div>
       </div>
 
       {isExpanded && (
-        <div className="relative">
-          {node.children.length > 0 && (
-            <div className="pb-1">
-              {node.children.map((child) => (
-                <FolderTreeNode
-                  key={child.id}
-                  node={child}
-                  level={level + 1}
-                  selectedNoteId={selectedNoteId}
-                  expandedIds={expandedIds}
-                  onToggleExpand={onToggleExpand}
-                  onSelectNote={onSelectNote}
-                  onCreateFolder={onCreateFolder}
-                  onCreateNote={onCreateNote}
-                  onDeleteFolder={onDeleteFolder}
-                  onDeleteNote={onDeleteNote}
-                />
-              ))}
+        <div className="folder-children">
+          {children.map((child) => (
+            <FolderTreeNode
+              key={child.id}
+              node={child}
+              level={level + 1}
+              selectedNoteId={selectedNoteId}
+              expandedIds={expandedIds}
+              onToggleExpand={onToggleExpand}
+              onSelectNote={onSelectNote}
+              onCreateFolder={onCreateFolder}
+              onCreateNote={onCreateNote}
+              onDeleteFolder={onDeleteFolder}
+              onDeleteNote={onDeleteNote}
+            />
+          ))}
+          {notes.map((note) => (
+            <div className="sidebar-note-row folder-note-row" key={note.id}>
+              <button
+                type="button"
+                className={cn(
+                  "sidebar-item sidebar-note-item",
+                  selectedNoteId === note.id && "is-selected"
+                )}
+                onClick={() => onSelectNote(note.id)}
+              >
+                <span className="sidebar-item-dot" />
+                <span className="sidebar-item-label">{note.title}</span>
+              </button>
+              <button
+                type="button"
+                className="icon-button sidebar-delete"
+                aria-label={`Excluir nota ${note.title}`}
+                title="Excluir nota"
+                onClick={() => onDeleteNote(note.id)}
+              >
+                <Trash2 size={15} />
+              </button>
             </div>
-          )}
-
-          {node.children.length > 0 && node.notes.length > 0 && (
-            <div className="mx-5 my-1 h-px bg-border/40" />
-          )}
-
-          {node.notes.length > 0 && (
-            <div className="space-y-0.5 pb-1">
-              {node.notes.map((note) => (
-                <div
-                  key={note.id}
-                  className={cn(
-                    "group flex items-center relative",
-                    level > 0 ? "ml-5" : "ml-5"
-                  )}
-                >
-                  <div className="absolute left-[9px] top-1/2 -translate-y-1/2 w-2.5 h-px bg-border/50" />
-
-                  <button
-                    onClick={() => onSelectNote(note.id)}
-                    className={cn(
-                      "flex items-center gap-2 flex-1 py-1.5 pr-2 pl-6 rounded-md text-sm transition-colors",
-                      selectedNoteId === note.id
-                        ? "bg-accent text-accent-foreground"
-                        : "text-muted-foreground hover:bg-accent/40 hover:text-foreground"
-                    )}
-                  >
-                    <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
-                    <span className="truncate">{note.title}</span>
-                  </button>
-                  {/* CORREÇÃO: visível em mobile/touch, só some no hover em desktop */}
-                  <button
-                    onClick={() => onDeleteNote(note.id)}
-                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 rounded hover:bg-accent transition-opacity"
-                    title="Excluir nota"
-                  >
-                    <Trash2 className="h-3 w-3 text-muted-foreground" />
-                  </button>
-                </div>
-              ))}
-            </div>
+          ))}
+          {!hasChildren && (
+            <p className="folder-empty">Esta pasta está vazia.</p>
           )}
         </div>
       )}

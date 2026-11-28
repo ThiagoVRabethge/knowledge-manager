@@ -1,11 +1,7 @@
 import { useState } from "react";
 import { Link } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter,
-  DialogHeader, DialogTitle, DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Button } from "./Button";
+import { Modal } from "./Modal";
 
 export function AddLinkDialog({ collectionId, onAdd, trigger }) {
   const [open, setOpen] = useState(false);
@@ -19,7 +15,13 @@ export function AddLinkDialog({ collectionId, onAdd, trigger }) {
     if (!title.trim() || !url.trim()) return;
     setLoading(true);
     try {
-      await onAdd(collectionId, title.trim(), url.trim(), description.trim());
+      const created = await onAdd(
+        collectionId,
+        title.trim(),
+        url.trim(),
+        description.trim()
+      );
+      if (created === false) return;
       setTitle("");
       setUrl("");
       setDescription("");
@@ -30,50 +32,49 @@ export function AddLinkDialog({ collectionId, onAdd, trigger }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger || (
-          <Button variant="ghost" size="sm" className="h-7 gap-1.5">
-            <Link className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Adicionar link</span>
-          </Button>
-        )}
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>Adicionar Link</DialogTitle>
-            <DialogDescription>
-              Salve um link nesta coleção.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <Input
+    <Modal
+      open={open}
+      onClose={setOpen}
+      title="Adicionar Link"
+      description="Salve um link nesta coleção."
+      size="modal-dialog-narrow"
+      trigger={trigger || (
+        <Button variant="ghost" size="sm" className="gap-2">
+          <Link className="icon-xs" />
+          <span className="d-none d-sm-inline">Adicionar link</span>
+        </Button>
+      )}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="d-grid gap-3 mb-3">
+          <input
+              className="form-control"
               placeholder="Título"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               autoFocus
               required
             />
-            <Input
+            <input
+              className="form-control"
               placeholder="URL (https://...)"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               required
             />
-            <Input
+            <input
+              className="form-control"
               placeholder="Descrição (opcional)"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
-          </div>
-          <DialogFooter>
-            <Button type="submit" disabled={loading || !title.trim() || !url.trim()}>
-              {loading ? "Adicionando..." : "Adicionar"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </div>
+        <div className="d-flex justify-content-end">
+          <Button type="submit" disabled={loading || !title.trim() || !url.trim()}>
+            {loading ? "Adicionando..." : "Adicionar"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

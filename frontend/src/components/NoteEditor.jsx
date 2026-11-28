@@ -1,5 +1,4 @@
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/Button";
 import { Clock, Eye, ListTodo, Pencil, Save } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AIGenerateDialog } from "./AIGenerateDialog";
@@ -13,7 +12,7 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
 
   const [content, setContent] = useState(note.content);
 
-  const [mode, setMode] = useState("preview");
+  const [mode, setMode] = useState(note.content.trim() ? "preview" : "edit");
 
   const [saving, setSaving] = useState(false);
 
@@ -28,6 +27,7 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
   const { templates } = useTemplates();
 
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     setTitle(note.title);
@@ -35,6 +35,7 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
     setContent(note.content);
 
     setLastSaved(note.updated_at);
+    setMode(note.content.trim() ? "preview" : "edit");
   }, [note.id]);
 
   useEffect(() => {
@@ -44,9 +45,16 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
       setSaving(true);
 
       try {
-        await onSaveRef.current(note.id, { title, content });
+        const saved = await onSaveRef.current(note.id, { title, content });
+        if (saved === false) {
+          setSaveFailed(true);
+          return;
+        }
 
         setLastSaved(new Date().toISOString());
+        setSaveFailed(false);
+      } catch {
+        setSaveFailed(true);
       } finally {
         setSaving(false);
       }
@@ -61,9 +69,16 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
     setSaving(true);
 
     try {
-      await onSave(note.id, { title, content });
+      const saved = await onSave(note.id, { title, content });
+      if (saved === false) {
+        setSaveFailed(true);
+        return;
+      }
 
       setLastSaved(new Date().toISOString());
+      setSaveFailed(false);
+    } catch {
+      setSaveFailed(true);
     } finally {
       setSaving(false);
     }
@@ -222,43 +237,47 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
   }, [content]);
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b gap-2">
-        <div className="flex items-center gap-3 flex-1 min-w-0">
+    <div className="d-flex flex-column h-100">
+      <div className="note-editor-toolbar d-flex align-items-center justify-content-between px-4 py-3 border-bottom gap-2">
+        <div className="note-editor-title d-flex align-items-center gap-3 flex-grow-1 min-width-0">
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="text-base sm:text-lg font-semibold tracking-tight bg-transparent border-0 outline-none placeholder:text-muted-foreground w-full"
+            className="fs-6 responsive-heading fw-semibold letter-tight bg-transparent border-0 placeholder-text-secondary w-100"
             placeholder="Título da nota"
           />
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          <div className="hidden sm:flex items-center gap-1 text-xs text-muted-foreground mr-2">
-            <Clock className="h-3 w-3" />
+        <div className="note-editor-actions d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+          <div className="d-none d-sm-flex align-items-center gap-1 small text-secondary me-2">
+            <Clock className="icon-xs" />
 
-            {saving ? "Salvando..." : `Salvo ${formatDate(lastSaved)}`}
+            {saving
+              ? "Salvando..."
+              : saveFailed
+                ? "Falha ao salvar"
+                : `Salvo ${formatDate(lastSaved)}`}
           </div>
 
           <AIGenerateDialog context={content} onInsert={handleInsertAI} />
 
-          <div className="relative">
+          <div className="position-relative">
             <Button
               variant="ghost"
               size="icon"
-              className="h-7 w-7"
+              className="control-height-sm control-width-sm"
               title="Inserir template"
               onClick={() => setTemplatesOpen(!templatesOpen)}
             >
-              <LayoutTemplate className="h-3.5 w-3.5" />
+              <LayoutTemplate className="icon-xs" />
             </Button>
             {templatesOpen && (
               <>
-                <div className="fixed inset-0 z-10" onClick={() => setTemplatesOpen(false)} />
-                <div className="absolute right-0 top-full mt-1 w-56 rounded-md border bg-popover shadow-md z-20">
+                <div className="position-fixed top-0 start-0 end-0 bottom-0 z-content" onClick={() => setTemplatesOpen(false)} />
+                <div className="position-absolute end-0 inset-top-full mt-1 popover-width rounded-2 border surface shadow z-dropdown">
                   <div className="p-1">
                     {templates.length === 0 && (
-                      <p className="text-xs text-muted-foreground px-2 py-1.5">
+                      <p className="small text-secondary px-2 py-2">
                         Nenhum template criado.
                       </p>
                     )}
@@ -266,7 +285,7 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
                       <button
                         key={template.id}
                         onClick={() => handleInsertTemplate(template.content)}
-                        className="w-full text-left px-2 py-1.5 text-sm rounded hover:bg-accent hover:text-accent-foreground transition-colors"
+                        className="w-100 text-start px-2 py-2 small rounded hover-surface hover-text-body transition-fast"
                       >
                         {template.name}
                       </button>
@@ -281,47 +300,47 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
             variant="ghost"
             size="icon"
             onClick={handleInsertChecklistItem}
-            className="h-7 w-7"
+            className="control-height-sm control-width-sm"
             title="Inserir item de checklist"
           >
-            <ListTodo className="h-3.5 w-3.5" />
+            <ListTodo className="icon-xs" />
           </Button>
 
-          <div className="flex items-center bg-muted rounded-lg p-0.5">
+          <div className="d-flex align-items-center bg-body-secondary rounded-3 p-1">
             <Button
               variant={mode === "edit" ? "secondary" : "ghost"}
               size="sm"
-              className="h-7 px-2 sm:px-2.5"
+              className="control-height-sm px-2 px-sm-2"
               onClick={() => setMode("edit")}
             >
-              <Pencil className="h-3.5 w-3.5 sm:mr-1.5" />
+              <Pencil className="icon-xs me-sm-2" />
 
-              <span className="hidden sm:inline">Editar</span>
+              <span className="d-none d-sm-inline">Editar</span>
             </Button>
 
             <Button
               variant={mode === "preview" ? "secondary" : "ghost"}
               size="sm"
-              className="h-7 px-2 sm:px-2.5"
+              className="control-height-sm px-2 px-sm-2"
               onClick={() => setMode("preview")}
             >
-              <Eye className="h-3.5 w-3.5 sm:mr-1.5" />
+              <Eye className="icon-xs me-sm-2" />
 
-              <span className="hidden sm:inline">Visualizar</span>
+              <span className="d-none d-sm-inline">Visualizar</span>
             </Button>
           </div>
 
-          <Button size="sm" className="h-7" onClick={handleManualSave} disabled={saving}>
-            <Save className="h-3.5 w-3.5 sm:mr-1.5" />
+          <Button size="sm" className="control-height-sm" onClick={handleManualSave} disabled={saving}>
+            <Save className="icon-xs me-sm-2" />
 
-            <span className="hidden sm:inline">Salvar</span>
+            <span className="d-none d-sm-inline">Salvar</span>
           </Button>
         </div>
       </div>
 
-      <Separator />
+      <hr className="my-2 border-secondary-subtle" />
 
-      <div className="flex-1 overflow-hidden relative">
+      <div className="flex-grow-1 overflow-hidden position-relative">
         {mode === "edit" ? (
           <>
             <textarea
@@ -329,7 +348,7 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
               value={content}
               onChange={(e) => setContent(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="w-full h-full resize-none outline-none p-4 sm:p-6 markdown-editor bg-transparent text-sm"
+              className="w-100 h-100 resize-none border-0 p-4 p-sm-4 markdown-editor bg-transparent small"
               placeholder="Escreva em Markdown... Use [[Título da Nota]] para criar links."
               spellCheck={false}
             />
@@ -343,7 +362,7 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
             />
           </>
         ) : (
-          <div className="h-full overflow-y-auto p-4 sm:p-6">
+          <div className="h-100 overflow-y-auto p-4 p-sm-4">
             <NoteViewer
               content={content}
               onLinkClick={onLinkClick}

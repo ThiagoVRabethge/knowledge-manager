@@ -1,11 +1,7 @@
 import { useState } from "react";
 import { FolderPlus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter,
-  DialogHeader, DialogTitle, DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Button } from "./Button";
+import { Modal } from "./Modal";
 
 export function CreateFolderDialog({ parentId, onCreate, trigger }) {
   const [open, setOpen] = useState(false);
@@ -17,7 +13,8 @@ export function CreateFolderDialog({ parentId, onCreate, trigger }) {
     if (!name.trim()) return;
     setLoading(true);
     try {
-      await onCreate(name.trim(), parentId);
+      const created = await onCreate(name.trim(), parentId);
+      if (created === false) return;
       setName("");
       setOpen(false);
     } finally {
@@ -26,37 +23,34 @@ export function CreateFolderDialog({ parentId, onCreate, trigger }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger || (
-          <Button variant="ghost" size="icon" className="h-7 w-7">
-            <FolderPlus className="h-4 w-4" />
-          </Button>
-        )}
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>Nova Pasta</DialogTitle>
-            <DialogDescription>
-              Crie uma nova pasta para organizar suas notas.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <Input
+    <Modal
+      open={open}
+      onClose={setOpen}
+      title="Nova Pasta"
+      description="Crie uma nova pasta para organizar suas notas."
+      size="modal-dialog-narrow"
+      trigger={trigger || (
+        <Button variant="ghost" size="icon" className="square-control-sm">
+          <FolderPlus className="icon-sm" />
+        </Button>
+      )}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="mb-3">
+          <input
+              className="form-control"
               placeholder="Nome da pasta"
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
             />
-          </div>
-          <DialogFooter>
-            <Button type="submit" disabled={loading || !name.trim()}>
-              {loading ? "Criando..." : "Criar"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </div>
+        <div className="d-flex justify-content-end">
+          <Button type="submit" disabled={loading || !name.trim()}>
+            {loading ? "Criando..." : "Criar"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

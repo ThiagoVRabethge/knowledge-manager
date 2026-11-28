@@ -1,6 +1,7 @@
 import { useTemplates } from "@/hooks/useTemplates";
 import { FileText, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Button } from "./Button";
 import { TemplateEditor } from "./TemplateEditor";
 
 export function TemplatesSection() {
@@ -12,23 +13,33 @@ export function TemplatesSection() {
 
   const [formName, setFormName] = useState("");
 
+  const [actionError, setActionError] = useState("");
+
   const openCreateDialog = () => {
     setIsCreating(true);
 
     setFormName("");
+    setActionError("");
   };
 
   const handleCreateSubmit = async () => {
     if (!formName.trim()) return;
 
-    await createTemplate(formName, "");
-
-    setIsCreating(false);
+    try {
+      await createTemplate(formName, "");
+      setIsCreating(false);
+      setActionError("");
+    } catch (error) {
+      setActionError(error.message || "Não foi possível criar o template.");
+    }
   };
 
   const handleDelete = async (id) => {
-    if (confirm("Excluir template?")) {
+    try {
       await deleteTemplate(id);
+      setActionError("");
+    } catch (error) {
+      setActionError(error.message || "Não foi possível excluir o template.");
     }
   };
 
@@ -43,24 +54,30 @@ export function TemplatesSection() {
 
   return (
     <div className="mb-3">
-      <div className="flex items-center justify-between px-2 mb-1.5">
-        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+      <div className="d-flex align-items-center justify-content-between px-2 mb-2">
+        <p className="tiny-text fw-semibold text-secondary text-uppercase letter-wide">
           Templates
         </p>
 
         <button
           onClick={openCreateDialog}
-          className="p-1 rounded hover:bg-accent"
+          className="p-1 rounded hover-surface"
           title="Novo template"
         >
-          <Plus className="h-3.5 w-3.5 text-muted-foreground" />
+          <Plus className="icon-xs text-secondary" />
         </button>
       </div>
 
-      <div className="space-y-0.5">
+      {actionError && (
+        <p className="small text-danger px-2" role="alert">
+          {actionError}
+        </p>
+      )}
+
+      <div className="d-grid gap-1">
         {
           templates.length === 0 && (
-            <p className="text-xs text-muted-foreground px-2 py-2">
+            <p className="small text-secondary px-2 py-2">
               Nenhum template criado.
             </p>
           )
@@ -68,22 +85,23 @@ export function TemplatesSection() {
 
         {
           templates.map((template) => (
-            <div key={template.id} className="group flex items-center">
+            <div key={template.id} className="reveal-parent d-flex align-items-center">
               <button
                 onClick={() => setEditingTemplate(template)}
-                className="flex items-center gap-2 flex-1 py-1 px-2 rounded-md text-sm text-muted-foreground hover:bg-accent/50 hover:text-foreground transition-colors"
+                className="d-flex align-items-center gap-2 flex-grow-1 py-1 px-2 rounded-2 small text-secondary hover-surface hover-text-body transition-fast"
               >
-                <FileText className="h-3.5 w-3.5 shrink-0" />
+                <FileText className="icon-xs flex-shrink-0" />
 
-                <span className="truncate">{template.name}</span>
+                <span className="text-truncate">{template.name}</span>
               </button>
 
               <button
                 onClick={() => handleDelete(template.id)}
-                className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 rounded hover:bg-accent transition-opacity"
+                className="delete-action"
                 title="Excluir template"
+                aria-label={`Excluir template ${template.name}`}
               >
-                <Trash2 className="h-3 w-3 text-muted-foreground" />
+                <Trash2 className="icon-xs" />
               </button>
             </div>
           ))
@@ -92,32 +110,33 @@ export function TemplatesSection() {
 
       {
         isCreating && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-card border rounded-lg shadow-lg w-full max-w-sm p-4 space-y-3">
-              <h3 className="text-sm font-semibold">Novo template</h3>
+          <div className="position-fixed top-0 start-0 end-0 bottom-0 z-layer d-flex align-items-center justify-content-center overlay-scrim p-4">
+            <div className="surface border rounded-3 shadow w-100 content-width-sm p-4 d-grid gap-3">
+              <h3 className="small fw-semibold">Novo template</h3>
 
               <input
                 placeholder="Nome do template"
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                className="w-100 control-height-md rounded-2 border border-secondary-subtle bg-body px-3 small"
                 autoFocus
               />
 
-              <div className="flex justify-end gap-2">
-                <button
+              <div className="d-flex justify-content-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setIsCreating(false)}
-                  className="px-3 py-1.5 rounded-md border text-sm hover:bg-accent"
                 >
                   Cancelar
-                </button>
+                </Button>
 
-                <button
+                <Button
+                  size="sm"
                   onClick={handleCreateSubmit}
-                  className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-sm hover:bg-primary/90"
                 >
                   Criar
-                </button>
+                </Button>
               </div>
             </div>
           </div>

@@ -6,8 +6,15 @@ from src.infra.settings import settings
 
 is_sqlite = settings.database_url.startswith("sqlite")
 
+
+def database_url_for_driver(database_url: str) -> str:
+    if database_url.startswith("postgresql://"):
+        return database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return database_url
+
+
 engine = create_engine(
-    settings.database_url,
+    database_url_for_driver(settings.database_url),
     echo=False,
     connect_args={"check_same_thread": False} if is_sqlite else {},
     pool_pre_ping=True,
@@ -15,7 +22,7 @@ engine = create_engine(
 
 
 def init_db() -> None:
-    from app.domain import models  # noqa: F401
+    from src.domain import models  # noqa: F401
 
     SQLModel.metadata.create_all(engine)
 

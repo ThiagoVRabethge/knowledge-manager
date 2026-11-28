@@ -8,7 +8,7 @@ API REST em FastAPI para gerenciamento de conhecimento, usando SQLModel e Alembi
 uv sync --group dev
 Copy-Item .env.example .env
 uv run alembic upgrade head
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn src.main:app --reload --port 8000
 ```
 
 SQLite é o banco padrão no desenvolvimento. O schema é controlado por migrações Alembic.
@@ -23,19 +23,25 @@ Execute as migrações antes de iniciar os workers:
 
 ```powershell
 uv run alembic upgrade head
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+uv run uvicorn src.main:app --host 0.0.0.0 --port 8000
 ```
 
 ## Qualidade
 
 ```powershell
-uv run ruff check src/
-uv run ruff format --check src/
+uv run ruff check .
+uv run ruff format --check .
 uv run pytest
 ```
 
-Notas já seguem `src/routes`, `src/controllers`, `src/services`, `src/repositories` e
-`src/schemas`, com um endpoint/função por arquivo. Configurações, engine e segurança
-ficam em `src/infra`. Os demais domínios ainda estão em migração; os módulos antigos de
-configuração, banco e notas mantêm aliases compatíveis.
-Enquanto a migração continua, Ruff está aplicado à nova árvore `src/`.
+Todos os domínios seguem `src/routes`, `src/controllers`, `src/services`,
+`src/repositories` e `src/schemas`, com um endpoint e uma função de caso de uso por
+arquivo. Modelos SQLModel vivem em `src/domain/models.py`; configurações, engine,
+sessões e segurança ficam em `src/infra`. Routers e casos de uso antigos não são mais
+usados. `app.main:app` permanece como import de compatibilidade; novos comandos devem
+apontar para `src.main:app`. A revisão inicial Alembic declara explicitamente as tabelas,
+restrições e índices dos modelos para SQLite e PostgreSQL.
+
+A autenticação de usuários é feita pelo OAuth do GitHub (`POST /auth/github`); não há
+registro ou login por senha. Configure `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET`
+para habilitar a troca do código OAuth.

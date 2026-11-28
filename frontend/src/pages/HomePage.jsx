@@ -1,217 +1,260 @@
+import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  FilePlus2,
+  FileText,
+  Link2,
+  LogOut,
+  Menu,
+  PanelRight,
+  X,
+} from "lucide-react";
 import { CollectionItemsPanel } from "@/components/CollectionItemsPanel";
+import { CreateFolderDialog } from "@/components/CreateFolderDialog";
+import { CreateNoteDialog } from "@/components/CreateNoteDialog";
 import { GithubSyncButton } from "@/components/GithubSyncButton";
 import { LoginScreen } from "@/components/LoginScreen";
 import { MobileConnections } from "@/components/MobileConnections";
 import { NoteEditor } from "@/components/NoteEditor";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { Sidebar } from "@/components/Sidebar";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/Button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCollections } from "@/hooks/useCollections";
 import { useFolders } from "@/hooks/useFolders";
 import { useNotes } from "@/hooks/useNotes";
-import { API_URL, authFetch } from "@/lib/utils";
-import { FileText, Link2, LogOut, Menu } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
 
 export default function HomePage() {
-  const { user, logout, login, register } = useAuth();
-
-  const { tree, createFolder, deleteFolder, refresh } = useFolders();
-
+  const { user, logout, loading: authLoading } = useAuth();
   const {
-    notes, 
-    searchNotes, 
+    tree,
+    createFolder,
+    deleteFolder,
+    addNoteToFolder,
+    removeNoteFromFolder,
+  } = useFolders();
+  const {
+    notes,
+    searchNotes,
     getNote,
-    createNote, 
-    updateNote, 
-    deleteNote, 
-    getLinks, 
+    createNote,
+    updateNote,
+    deleteNote,
+    getLinks,
     getBacklinks,
+    refreshNotes,
   } = useNotes();
-  
   const {
-    collections, 
-    createCollection, 
-    deleteCollection, 
-    getCollection, 
-    createItem, 
+    collections,
+    createCollection,
+    deleteCollection,
+    getCollection,
+    createItem,
     deleteItem,
   } = useCollections();
 
   const [selectedNoteId, setSelectedNoteId] = useState();
-
   const [currentNote, setCurrentNote] = useState(null);
-
   const [links, setLinks] = useState({ links: [], backlinks: [] });
-
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-
   const [mobileConnectionsOpen, setMobileConnectionsOpen] = useState(false);
-
+  const [showConnections, setShowConnections] = useState(false);
   const [expandedIds, setExpandedIds] = useState(new Set());
-
   const [selectedCollectionId, setSelectedCollectionId] = useState();
-
   const [currentCollection, setCurrentCollection] = useState(null);
+  const [notice, setNotice] = useState("");
+  const selectionRequest = useRef(0);
 
-  const handleToggleExpand = useCallback((id) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
+  const runAction = useCallback(async (action) => {
+    setNotice("");
+    try {
+      return await action();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "A ação não foi concluída.");
+      return false;
+    }
+  }, []);
 
+  const toggleFolder = useCallback((id) => {
+    setExpandedIds((current) => {
+      const next = new Set(current);
       if (next.has(id)) next.delete(id);
-
       else next.add(id);
-
       return next;
     });
   }, []);
 
   const clearSelection = useCallback(() => {
+    selectionRequest.current += 1;
     setSelectedNoteId(undefined);
-
     setCurrentNote(null);
-
     setSelectedCollectionId(undefined);
-
     setCurrentCollection(null);
+    setLinks({ links: [], backlinks: [] });
   }, []);
 
   const handleSelectNote = useCallback(async (noteId) => {
-    clearSelection();
-
+    const requestId = ++selectionRequest.current;
     setSelectedNoteId(noteId);
-
+    setSelectedCollectionId(undefined);
+    setCurrentCollection(null);
+    setCurrentNote(null);
+    setLinks({ links: [], backlinks: [] });
     setMobileSidebarOpen(false);
 
-    const note = await getNote(noteId);
+    return runAction(async () => {
+      const note = await getNote(noteId);
+      if (requestId !== selectionRequest.current) return;
+      setCurrentNote(note);
 
-    setCurrentNote(note);
-
-    const [l, b] = await Promise.all([getLinks(noteId), getBacklinks(noteId)]);
-
-    setLinks({ links: l, backlinks: b });
-  }, [getNote, getLinks, getBacklinks, clearSelection]);
+      const [noteLinks, backlinks] = await Promise.all([
+        getLinks(noteId),
+        getBacklinks(noteId),
+      ]);
+      if (requestId === selectionRequest.current) {
+        setLinks({ links: noteLinks, backlinks });
+      }
+    });
+  }, [getNote, getLinks, getBacklinks, runAction]);
 
   const handleNavigateByTitle = useCallback(async (title) => {
-    const found = notes.find((n) => n.title.toLowerCase() === title.toLowerCase());
-
-    if (found) {
-      await handleSelectNote(found.id);
-
-      return;
-    }
-
-    const res = await authFetch(`${API_URL}/notes`);
-
-    const allNotes = await res.json();
-
-    const remoteFound = allNotes.find((n) => n.title.toLowerCase() === title.toLowerCase());
-
-    if (remoteFound) {
-      await handleSelectNote(remoteFound.id);
-    }
+    const found = notes.find(
+      (note) => note.title.toLowerCase() === title.toLowerCase()
+    );
+    if (found) return handleSelectNote(found.id);
   }, [notes, handleSelectNote]);
 
   const handleSaveNote = useCallback(async (id, updates) => {
-    const updated = await updateNote(id, updates);
-
-    setCurrentNote(updated);
-
-    const [l, b] = await Promise.all([getLinks(id), getBacklinks(id)]);
-
-    setLinks({ links: l, backlinks: b });
-  }, [updateNote, getLinks, getBacklinks]);
+    return runAction(async () => {
+      const updated = await updateNote(id, updates);
+      setCurrentNote(updated);
+      if (updates.content !== undefined) {
+        const requestId = selectionRequest.current;
+        Promise.all([getLinks(id), getBacklinks(id)])
+          .then(([noteLinks, backlinks]) => {
+            if (requestId === selectionRequest.current) {
+              setLinks({ links: noteLinks, backlinks });
+            }
+          })
+          .catch(() => {
+            setNotice("Nota salva, mas não foi possível atualizar as conexões.");
+          });
+      }
+      return updated;
+    });
+  }, [updateNote, getLinks, getBacklinks, runAction]);
 
   const handleCreateNote = useCallback(async (title, content, folderId) => {
-    const note = await createNote(title, content, folderId);
-
-    await refresh();
-
-    await handleSelectNote(note.id);
-
-    return note;
-  }, [createNote, refresh, handleSelectNote]);
+    return runAction(async () => {
+      const note = await createNote(title, content, folderId);
+      addNoteToFolder(note);
+      if (folderId) {
+        setExpandedIds((current) => new Set(current).add(folderId));
+      }
+      clearSelection();
+      setSelectedNoteId(note.id);
+      setCurrentNote(note);
+      setMobileSidebarOpen(false);
+      return note;
+    });
+  }, [createNote, addNoteToFolder, clearSelection, runAction]);
 
   const handleDeleteNote = useCallback(async (id) => {
-    await deleteNote(id);
-
-    await refresh();
-
-    if (selectedNoteId === id) {
-      clearSelection();
-    }
-  }, [deleteNote, refresh, selectedNoteId, clearSelection]);
+    return runAction(async () => {
+      await deleteNote(id);
+      removeNoteFromFolder(id);
+      if (selectedNoteId === id) clearSelection();
+      return true;
+    });
+  }, [deleteNote, removeNoteFromFolder, selectedNoteId, clearSelection, runAction]);
 
   const handleCreateFolder = useCallback(async (name, parentId) => {
-    await createFolder(name, parentId);
-  }, [createFolder]);
+    return runAction(async () => {
+      const folder = await createFolder(name, parentId);
+      if (parentId) {
+        setExpandedIds((current) => new Set(current).add(parentId));
+      }
+      return folder;
+    });
+  }, [createFolder, runAction]);
 
   const handleDeleteFolder = useCallback(async (id) => {
-    await deleteFolder(id);
-  }, [deleteFolder]);
+    return runAction(async () => {
+      await deleteFolder(id);
+      await refreshNotes();
+      return true;
+    });
+  }, [deleteFolder, refreshNotes, runAction]);
 
   const handleSelectCollection = useCallback(async (collectionId) => {
-    clearSelection();
-
+    const requestId = ++selectionRequest.current;
     setSelectedCollectionId(collectionId);
-
+    setSelectedNoteId(undefined);
+    setCurrentNote(null);
+    setCurrentCollection(null);
+    setLinks({ links: [], backlinks: [] });
     setMobileSidebarOpen(false);
 
-    const col = await getCollection(collectionId);
+    return runAction(async () => {
+      const collection = await getCollection(collectionId);
+      if (requestId === selectionRequest.current) setCurrentCollection(collection);
+    });
+  }, [getCollection, runAction]);
 
-    setCurrentCollection(col);
-  }, [getCollection, clearSelection]);
-
-  const handleCreateCollection = useCallback(async (name) => {
-    await createCollection(name);
-  }, [createCollection]);
+  const handleCreateCollection = useCallback((name) => {
+    return runAction(() => createCollection(name));
+  }, [createCollection, runAction]);
 
   const handleDeleteCollection = useCallback(async (id) => {
-    await deleteCollection(id);
-
-    if (selectedCollectionId === id) {
-      clearSelection();
-    }
-  }, [deleteCollection, selectedCollectionId, clearSelection]);
+    return runAction(async () => {
+      await deleteCollection(id);
+      if (selectedCollectionId === id) clearSelection();
+      return true;
+    });
+  }, [deleteCollection, selectedCollectionId, clearSelection, runAction]);
 
   const handleAddLink = useCallback(async (collectionId, title, url, description) => {
-    await createItem(collectionId, title, url, description);
-
-    if (selectedCollectionId === collectionId) {
-      const col = await getCollection(collectionId);
-
-      setCurrentCollection(col);
-    }
-  }, [createItem, getCollection, selectedCollectionId]);
+    return runAction(async () => {
+      await createItem(collectionId, title, url, description);
+      if (selectedCollectionId === collectionId) {
+        setCurrentCollection(await getCollection(collectionId));
+      }
+      return true;
+    });
+  }, [createItem, getCollection, selectedCollectionId, runAction]);
 
   const handleDeleteLink = useCallback(async (itemId) => {
-    await deleteItem(itemId);
-
-    if (selectedCollectionId) {
-      const col = await getCollection(selectedCollectionId);
-
-      setCurrentCollection(col);
-    }
-  }, [deleteItem, getCollection, selectedCollectionId]);
+    return runAction(async () => {
+      await deleteItem(itemId);
+      if (selectedCollectionId) {
+        setCurrentCollection(await getCollection(selectedCollectionId));
+      }
+      return true;
+    });
+  }, [deleteItem, getCollection, selectedCollectionId, runAction]);
 
   const handleCreateNoteFromWiki = useCallback(async (title, folderId) => {
-    const note = await createNote(title, "", folderId);
-
-    await refresh();
-
-    return note;
-  }, [createNote, refresh]);
+    return runAction(async () => {
+      const note = await createNote(title, "", folderId);
+      addNoteToFolder(note);
+      return note;
+    });
+  }, [createNote, addNoteToFolder, runAction]);
 
   const allNotes = useMemo(() => notes, [notes]);
 
-  if (!user) {
-    return <LoginScreen onLogin={login} onRegister={register} />;
+  if (authLoading) {
+    return (
+      <main className="app-loading-screen" aria-label="Carregando">
+        <span className="app-loading-mark">K</span>
+        <span>Preparando seu espaço...</span>
+      </main>
+    );
   }
 
+  if (!user) return <LoginScreen />;
+
   return (
-    <div className="flex h-screen w-full bg-background text-foreground overflow-hidden">
+    <div className="knowledge-app">
       <Sidebar
         tree={tree}
         notes={notes}
@@ -219,7 +262,7 @@ export default function HomePage() {
         selectedNoteId={selectedNoteId}
         selectedCollectionId={selectedCollectionId}
         expandedIds={expandedIds}
-        onToggleExpand={handleToggleExpand}
+        onToggleExpand={toggleFolder}
         onSelectNote={handleSelectNote}
         onSelectCollection={handleSelectCollection}
         onCreateFolder={handleCreateFolder}
@@ -233,147 +276,182 @@ export default function HomePage() {
         onMobileClose={() => setMobileSidebarOpen(false)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0">
-        {currentNote ? (
-          <div className="flex h-full">
-            <div className="flex-1 min-w-0 flex flex-col">
-              <div className="lg:hidden flex items-center justify-between gap-2 px-4 py-2 border-b">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 shrink-0"
-                    onClick={() => setMobileSidebarOpen(true)}
-                  >
-                    <Menu className="h-4 w-4" />
-                  </Button>
-                  <span className="text-sm font-medium truncate">{currentNote.title}</span>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <GithubSyncButton />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setMobileConnectionsOpen(true)}
-                    title="Conexões"
-                  >
-                    <Link2 className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={logout}
-                    title="Sair"
-                  >
-                    <LogOut className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-              <div className="flex-1 min-h-0">
-                <NoteEditor
-                  note={currentNote}
-                  onSave={handleSaveNote}
-                  onLinkClick={handleNavigateByTitle}
-                  onCreateNote={handleCreateNoteFromWiki}
-                  allNotes={allNotes}
-                />
-              </div>
-            </div>
-
-            <div className="w-64 border-l bg-card hidden lg:flex flex-col">
-              <div className="px-4 py-3 border-b flex items-center justify-between">
-                <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-                  <Link2 className="h-4 w-4" />
-                  Conexões
-                </h3>
-                <div className="flex items-center gap-1">
-                  <GithubSyncButton />
-                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={logout} title="Sair">
-                    <LogOut className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
-              <ScrollArea className="flex-1">
-                <div className="p-4 space-y-4">
-                  {links.links.length > 0 && (
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
-                        Links para
-                      </p>
-                      <div className="space-y-1">
-                        {links.links.map((link) => (
-                          <button
-                            key={link.id}
-                            onClick={() => handleSelectNote(link.id)}
-                            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-                          >
-                            <FileText className="h-3.5 w-3.5" />
-                            <span className="truncate">{link.title}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {links.backlinks.length > 0 && (
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
-                        Referenciado por
-                      </p>
-                      <div className="space-y-1">
-                        {links.backlinks.map((link) => (
-                          <button
-                            key={link.id}
-                            onClick={() => handleSelectNote(link.id)}
-                            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-                          >
-                            <FileText className="h-3.5 w-3.5" />
-                            <span className="truncate">{link.title}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {links.links.length === 0 && links.backlinks.length === 0 && (
-                    <p className="text-xs text-muted-foreground text-center py-4">
-                      Nenhuma conexão encontrada. Use [[Título]] para linkar notas.
-                    </p>
-                  )}
-                </div>
-              </ScrollArea>
+      <main className="workspace-main">
+        <header className="workspace-header">
+          <div className="workspace-heading">
+            <button
+              type="button"
+              className="icon-button mobile-menu-button d-lg-none"
+              aria-label="Abrir navegação"
+              onClick={() => setMobileSidebarOpen(true)}
+            >
+              <Menu size={19} />
+            </button>
+            <div className="min-width-0">
+              <span className="workspace-eyebrow">KNOWLEDGE MANAGER</span>
+              <h1 className="workspace-title">
+                {currentNote ? "Editor de notas" : currentCollection ? "Coleções" : "Seu espaço"}
+              </h1>
             </div>
           </div>
-        ) : currentCollection ? (
-          <CollectionItemsPanel
-            collection={currentCollection}
-            onAddLink={handleAddLink}
-            onDeleteLink={handleDeleteLink}
-            onMobileMenu={() => setMobileSidebarOpen(true)}
-            onLogout={logout}
-          />
-        ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground relative">
-            <div className="lg:hidden absolute top-4 left-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9"
-                onClick={() => setMobileSidebarOpen(true)}
-              >
-                <Menu className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4">
-              <FileText className="h-8 w-8 text-muted-foreground/50" />
-            </div>
-            <p className="text-sm font-medium">Selecione uma nota ou coleção para começar</p>
-            <p className="text-xs mt-1">ou crie uma nova no menu lateral</p>
+          <div className="workspace-header-actions">
+            {currentNote && (
+              <>
+                <button
+                  type="button"
+                  className={`icon-button connection-toggle d-none d-lg-flex${showConnections ? " is-active" : ""}`}
+                  aria-label={showConnections ? "Ocultar conexões" : "Mostrar conexões"}
+                  title={showConnections ? "Ocultar conexões" : "Mostrar conexões"}
+                  onClick={() => setShowConnections((visible) => !visible)}
+                >
+                  <PanelRight size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button mobile-connections-button d-lg-none"
+                  aria-label="Ver conexões"
+                  onClick={() => setMobileConnectionsOpen(true)}
+                >
+                  <Link2 size={18} />
+                </button>
+              </>
+            )}
+            <GithubSyncButton />
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Sair"
+              title="Sair"
+              onClick={logout}
+            >
+              <LogOut size={18} />
+            </button>
+          </div>
+        </header>
+
+        {notice && (
+          <div className="action-notice" role="alert">
+            <span>{notice}</span>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Fechar mensagem"
+              onClick={() => setNotice("")}
+            >
+              <X size={16} />
+            </button>
           </div>
         )}
-      </div>
+
+        <div className="workspace-content">
+          <section className="workspace-center">
+            {currentNote ? (
+              <NoteEditor
+                note={currentNote}
+                onSave={handleSaveNote}
+                onLinkClick={handleNavigateByTitle}
+                onCreateNote={handleCreateNoteFromWiki}
+                allNotes={allNotes}
+              />
+            ) : currentCollection ? (
+              <CollectionItemsPanel
+                collection={currentCollection}
+                onAddLink={handleAddLink}
+                onDeleteLink={handleDeleteLink}
+              />
+            ) : (
+              <div className="workspace-empty">
+                <div className="workspace-empty-icon">
+                  <FileText size={25} />
+                </div>
+                <span className="workspace-eyebrow">UM LUGAR PARA PENSAR</span>
+                <h2>Comece por uma ideia.</h2>
+                <p>
+                  Crie uma nota ou organize seu espaço com pastas. Tudo fica
+                  disponível na navegação ao lado.
+                </p>
+                <div className="workspace-empty-actions">
+                  <CreateNoteDialog
+                    onCreate={handleCreateNote}
+                    trigger={
+                      <Button>
+                        <FilePlus2 size={16} className="me-2" />
+                        Criar nota
+                      </Button>
+                    }
+                  />
+                  <CreateFolderDialog
+                    onCreate={handleCreateFolder}
+                    trigger={
+                      <Button variant="outline">
+                        Criar pasta
+                      </Button>
+                    }
+                  />
+                </div>
+              </div>
+            )}
+          </section>
+
+          {currentNote && showConnections && (
+            <aside className="connections-panel">
+              <div className="connections-panel-heading">
+                <div>
+                  <span className="workspace-eyebrow">NOTA ATUAL</span>
+                  <h2>Conexões</h2>
+                </div>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Fechar conexões"
+                  onClick={() => setShowConnections(false)}
+                >
+                  <X size={17} />
+                </button>
+              </div>
+              <div className="connections-panel-body">
+                {links.links.length > 0 && (
+                  <section className="connection-group">
+                    <h3>Links para</h3>
+                    {links.links.map((link) => (
+                      <button
+                        type="button"
+                        key={link.id}
+                        className="connection-item"
+                        onClick={() => handleSelectNote(link.id)}
+                      >
+                        <FileText size={15} />
+                        <span>{link.title}</span>
+                      </button>
+                    ))}
+                  </section>
+                )}
+                {links.backlinks.length > 0 && (
+                  <section className="connection-group">
+                    <h3>Referenciada por</h3>
+                    {links.backlinks.map((link) => (
+                      <button
+                        type="button"
+                        key={link.id}
+                        className="connection-item"
+                        onClick={() => handleSelectNote(link.id)}
+                      >
+                        <FileText size={15} />
+                        <span>{link.title}</span>
+                      </button>
+                    ))}
+                  </section>
+                )}
+                {links.links.length === 0 && links.backlinks.length === 0 && (
+                  <p className="connection-empty">
+                    Use <code>[[Título da nota]]</code> para conectar ideias.
+                  </p>
+                )}
+              </div>
+            </aside>
+          )}
+        </div>
+      </main>
 
       {mobileConnectionsOpen && currentNote && (
         <MobileConnections
@@ -383,7 +461,6 @@ export default function HomePage() {
           onClose={() => setMobileConnectionsOpen(false)}
         />
       )}
-
       <PWAInstallPrompt />
     </div>
   );

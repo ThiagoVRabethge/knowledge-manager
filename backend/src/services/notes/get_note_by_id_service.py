@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from sqlmodel import Session
 
-from app.domain.models import Note
+from src.domain.models import Note
 from src.repositories.notes.get_note_by_id_repository import (
     get_note_by_id_repository,
 )

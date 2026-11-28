@@ -1,244 +1,304 @@
-import { useState, useEffect, useCallback } from "react";
-import { Search, FileText, Folder, Trash2, X, Bookmark } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { FolderTreeNode } from "./FolderTree";
+import { useCallback, useEffect, useState } from "react";
+import {
+  Bookmark,
+  FilePlus2,
+  FolderPlus,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/cn";
+import { CreateCollectionDialog } from "./CreateCollectionDialog";
 import { CreateFolderDialog } from "./CreateFolderDialog";
 import { CreateNoteDialog } from "./CreateNoteDialog";
-import { CreateCollectionDialog } from "./CreateCollectionDialog";
-import { ThemeToggle } from "./ThemeToggle";
 import { ExportButton } from "./ExportButton";
-import { GithubSyncButton } from "./GithubSyncButton";
-import { cn } from "@/lib/utils";
+import { FolderTreeNode } from "./FolderTree";
 import { TemplatesSection } from "./TemplatesSection";
 
 export function Sidebar({
-  tree, notes, collections, selectedNoteId, selectedCollectionId, expandedIds,
-  onToggleExpand, onSelectNote, onSelectCollection,
-  onCreateFolder, onCreateNote, onCreateCollection,
-  onDeleteFolder, onDeleteNote, onDeleteCollection,
-  onSearch, mobileOpen, onMobileClose,
+  tree,
+  notes,
+  collections,
+  selectedNoteId,
+  selectedCollectionId,
+  expandedIds,
+  onToggleExpand,
+  onSelectNote,
+  onSelectCollection,
+  onCreateFolder,
+  onCreateNote,
+  onCreateCollection,
+  onDeleteFolder,
+  onDeleteNote,
+  onDeleteCollection,
+  onSearch,
+  mobileOpen,
+  onMobileClose,
 }) {
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
 
   useEffect(() => {
     if (search.trim().length < 2) {
       setSearchResults([]);
-      return;
+      setSearchError("");
+      return undefined;
     }
+
+    let active = true;
+    setSearchError("");
     const timer = setTimeout(async () => {
       setSearching(true);
       try {
-        const results = await onSearch(search);
-        setSearchResults(results);
+        const results = await onSearch(search.trim());
+        if (active) setSearchResults(results);
+      } catch (error) {
+        if (active) {
+          setSearchResults([]);
+          setSearchError(error.message || "Falha ao buscar notas.");
+        }
       } finally {
-        setSearching(false);
+        if (active) setSearching(false);
       }
-    }, 300);
-    return () => clearTimeout(timer);
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [search, onSearch]);
 
-  const showSearch = search.trim().length >= 2;
-
-  const handleSelectNote = useCallback((noteId) => {
+  const selectNote = useCallback((noteId) => {
     onSelectNote(noteId);
     onMobileClose();
   }, [onSelectNote, onMobileClose]);
 
-  const handleSelectCollection = useCallback((collectionId) => {
+  const selectCollection = useCallback((collectionId) => {
     onSelectCollection(collectionId);
     onMobileClose();
   }, [onSelectCollection, onMobileClose]);
 
-  const sidebarContent = (
-    <>
-      <div className="flex items-center justify-between px-4 py-3">
-        <h1 className="text-sm font-semibold tracking-tight">Knowledge</h1>
-        <div className="flex items-center gap-1">
-          <ExportButton />
-          <GithubSyncButton />
-          <ThemeToggle />
-          <button
-            onClick={onMobileClose}
-            className="lg:hidden h-9 w-9 flex items-center justify-center rounded-md hover:bg-accent"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-      <Separator />
+  const unfiledNotes = notes.filter((note) => !note.folder_id);
+  const showingSearch = search.trim().length >= 2;
 
-      <div className="px-3 py-2">
-        <div className="relative">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar notas..."
-            className="pl-9 h-9 bg-muted/50 border-0"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+  const content = (
+    <aside className="app-sidebar">
+      <header className="sidebar-brand">
+        <div className="sidebar-brand-mark" aria-hidden="true">K</div>
+        <div className="min-width-0">
+          <strong>Knowledge</strong>
+          <span>Seu espaço de notas</span>
+        </div>
+        <button
+          type="button"
+          className="icon-button sidebar-close d-lg-none"
+          aria-label="Fechar navegação"
+          onClick={onMobileClose}
+        >
+          <X size={18} />
+        </button>
+      </header>
+
+      <div className="sidebar-create-actions">
+        <CreateNoteDialog
+          onCreate={onCreateNote}
+          trigger={
+            <button type="button" className="create-note-button">
+              <FilePlus2 size={17} />
+              <span>Nova nota</span>
+            </button>
+          }
+        />
+        <div className="d-flex gap-2">
+          <CreateFolderDialog
+            onCreate={onCreateFolder}
+            trigger={
+              <button type="button" className="sidebar-secondary-action">
+                <FolderPlus size={16} />
+                <span>Nova pasta</span>
+              </button>
+            }
+          />
+          <CreateCollectionDialog
+            onCreate={onCreateCollection}
+            trigger={
+              <button type="button" className="sidebar-secondary-action">
+                <Bookmark size={15} />
+                <span>Coleção</span>
+              </button>
+            }
           />
         </div>
       </div>
 
-      <div className="px-3 pb-2 flex items-center gap-2">
-        <CreateCollectionDialog
-          onCreate={onCreateCollection}
-          trigger={
-            <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-muted hover:bg-muted/80 transition-colors">
-              <Bookmark className="h-3.5 w-3.5" />
-              Coleção
-            </button>
-          }
+      <label className="sidebar-search">
+        <Search size={16} aria-hidden="true" />
+        <input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Buscar notas"
+          aria-label="Buscar notas"
         />
-        <CreateFolderDialog
-          onCreate={onCreateFolder}
-          trigger={
-            <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-muted hover:bg-muted/80 transition-colors">
-              <Folder className="h-3.5 w-3.5" />
-              Pasta
-            </button>
-          }
-        />
-        <CreateNoteDialog
-          onCreate={onCreateNote}
-          trigger={
-            <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-muted hover:bg-muted/80 transition-colors">
-              <FileText className="h-3.5 w-3.5" />
-              Nota
-            </button>
-          }
-        />
-      </div>
+        {searching && <span className="search-spinner" aria-label="Buscando" />}
+      </label>
 
-      <ScrollArea className="flex-1 px-3">
-        {showSearch ? (
-          <div className="space-y-0.5">
-            {searchResults.length === 0 && !searching && (
-              <p className="text-xs text-muted-foreground px-2 py-4 text-center">
-                Nenhum resultado encontrado
+      <div className="sidebar-scroll">
+        {showingSearch ? (
+          <section className="sidebar-section">
+            <div className="sidebar-section-heading">Resultados</div>
+            {searchResults.map((note) => (
+              <div className="sidebar-note-row" key={note.id}>
+                <button
+                  type="button"
+                  className={cn(
+                    "sidebar-item sidebar-note-item",
+                    selectedNoteId === note.id && "is-selected"
+                  )}
+                  onClick={() => selectNote(note.id)}
+                >
+                  <span className="sidebar-item-dot" />
+                  <span className="sidebar-item-label">{note.title}</span>
+                </button>
+                <button
+                  type="button"
+                  className="icon-button sidebar-delete"
+                  aria-label={`Excluir nota ${note.title}`}
+                  title="Excluir nota"
+                  onClick={() => onDeleteNote(note.id)}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))}
+            {!searching && searchResults.length === 0 && (
+              <p className="sidebar-empty">
+                {searchError || "Nenhuma nota encontrada."}
               </p>
             )}
-            {searchResults.map((note) => (
-              <button
-                key={note.id}
-                onClick={() => handleSelectNote(note.id)}
-                className={cn(
-                  "flex items-center gap-2 w-full py-1.5 px-2 rounded-md text-sm transition-colors",
-                  selectedNoteId === note.id
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-                )}
-              >
-                <FileText className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{note.title}</span>
-              </button>
-            ))}
-          </div>
+          </section>
         ) : (
-          <div className="space-y-0.5 pb-4">
-            {/* ========== COLEÇÕES (PRIMEIRO) ========== */}
-            {collections.length > 0 && (
-              <div className="mb-3">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-1.5">
-                  Coleções
-                </p>
-                {collections.map((collection) => (
-                  <div key={collection.id} className="group flex items-center">
+          <>
+            <section className="sidebar-section">
+              <div className="sidebar-section-title">
+                <span>Pastas</span>
+                <CreateFolderDialog
+                  onCreate={onCreateFolder}
+                  trigger={
                     <button
-                      onClick={() => handleSelectCollection(collection.id)}
-                      className={cn(
-                        "flex items-center gap-2 flex-1 py-1 px-2 rounded-md text-sm transition-colors",
-                        selectedCollectionId === collection.id
-                          ? "bg-accent text-accent-foreground"
-                          : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-                      )}
+                      type="button"
+                      className="icon-button sidebar-section-add"
+                      title="Criar pasta"
+                      aria-label="Criar pasta"
                     >
-                      <Bookmark className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{collection.name}</span>
+                      <Plus size={16} />
                     </button>
-                    {/* CORREÇÃO: visível em mobile/touch */}
-                    <button
-                      onClick={() => onDeleteCollection(collection.id)}
-                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 rounded hover:bg-accent transition-opacity"
-                      title="Excluir coleção"
-                    >
-                      <Trash2 className="h-3 w-3 text-muted-foreground" />
-                    </button>
-                  </div>
-                ))}
+                  }
+                />
               </div>
-            )}
+              {tree.map((node) => (
+                <FolderTreeNode
+                  key={node.id}
+                  node={node}
+                  selectedNoteId={selectedNoteId}
+                  expandedIds={expandedIds}
+                  onToggleExpand={onToggleExpand}
+                  onSelectNote={selectNote}
+                  onCreateFolder={onCreateFolder}
+                  onCreateNote={onCreateNote}
+                  onDeleteFolder={onDeleteFolder}
+                  onDeleteNote={onDeleteNote}
+                />
+              ))}
+              {tree.length === 0 && (
+                <p className="sidebar-empty">Crie uma pasta para organizar suas notas.</p>
+              )}
+            </section>
 
-            {/* ========== TEMPLATES ========== */}
-            <TemplatesSection />
-
-            {/* Separador entre coleções e notas */}
-            {collections.length > 0 && (notes.length > 0 || tree.length > 0) && (
-              <Separator className="my-2" />
-            )}
-
-            {/* ========== NOTAS SOLtas ========== */}
-            {notes
-              .filter((n) => !n.folder_id)
-              .map((note) => (
-                <div key={note.id} className="group flex items-center">
+            <section className="sidebar-section">
+              <div className="sidebar-section-title">
+                <span>Sem pasta</span>
+                <span className="sidebar-count">{unfiledNotes.length}</span>
+              </div>
+              {unfiledNotes.map((note) => (
+                <div className="sidebar-note-row" key={note.id}>
                   <button
-                    onClick={() => handleSelectNote(note.id)}
+                    type="button"
                     className={cn(
-                      "flex items-center gap-2 flex-1 py-1 px-2 rounded-md text-sm transition-colors",
-                      selectedNoteId === note.id
-                        ? "bg-accent text-accent-foreground"
-                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                      "sidebar-item sidebar-note-item",
+                      selectedNoteId === note.id && "is-selected"
                     )}
+                    onClick={() => selectNote(note.id)}
                   >
-                    <FileText className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{note.title}</span>
+                    <span className="sidebar-item-dot" />
+                    <span className="sidebar-item-label">{note.title}</span>
                   </button>
-                  {/* CORREÇÃO: visível em mobile/touch */}
                   <button
+                    type="button"
+                    className="icon-button sidebar-delete"
+                    aria-label={`Excluir nota ${note.title}`}
+                    title="Excluir nota"
                     onClick={() => onDeleteNote(note.id)}
-                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 rounded hover:bg-accent transition-opacity"
                   >
-                    <Trash2 className="h-3 w-3 text-muted-foreground" />
+                    <Trash2 size={15} />
                   </button>
                 </div>
               ))}
+              {unfiledNotes.length === 0 && (
+                <p className="sidebar-empty">Suas notas sem pasta aparecerão aqui.</p>
+              )}
+            </section>
 
-            {/* ========== ÁRVORE DE PASTAS ========== */}
-            {tree.map((node) => (
-              <FolderTreeNode
-                key={node.id}
-                node={node}
-                selectedNoteId={selectedNoteId}
-                expandedIds={expandedIds}
-                onToggleExpand={onToggleExpand}
-                onSelectNote={handleSelectNote}
-                onCreateFolder={onCreateFolder}
-                onCreateNote={onCreateNote}
-                onDeleteFolder={onDeleteFolder}
-                onDeleteNote={onDeleteNote}
-              />
-            ))}
-          </div>
+            {collections.length > 0 && (
+              <section className="sidebar-section">
+                <div className="sidebar-section-title">Coleções</div>
+                {collections.map((collection) => (
+                  <div className="sidebar-note-row" key={collection.id}>
+                    <button
+                      type="button"
+                      className={cn(
+                        "sidebar-item",
+                        selectedCollectionId === collection.id && "is-selected"
+                      )}
+                      onClick={() => selectCollection(collection.id)}
+                    >
+                      <Bookmark size={15} />
+                      <span className="sidebar-item-label">{collection.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button sidebar-delete"
+                      aria-label={`Excluir coleção ${collection.name}`}
+                      title="Excluir coleção"
+                      onClick={() => onDeleteCollection(collection.id)}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                ))}
+              </section>
+            )}
+
+            <TemplatesSection />
+          </>
         )}
-      </ScrollArea>
-    </>
+      </div>
+
+      <footer className="sidebar-footer">
+        <ExportButton />
+        <span className="sidebar-footer-caption">Somente você tem acesso</span>
+      </footer>
+    </aside>
   );
 
   return (
     <>
-      <div className="hidden lg:flex flex-col h-full w-72 border-r bg-card">
-        {sidebarContent}
-      </div>
+      <div className="d-none d-lg-flex h-100">{content}</div>
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={onMobileClose} />
-          <div className="absolute left-0 top-0 h-full w-full bg-card border-r flex flex-col shadow-xl">
-            {sidebarContent}
-          </div>
+        <div className="sidebar-backdrop d-lg-none" onClick={onMobileClose}>
+          <div onClick={(event) => event.stopPropagation()}>{content}</div>
         </div>
       )}
     </>

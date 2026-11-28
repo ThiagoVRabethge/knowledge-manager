@@ -1,6 +1,6 @@
 from sqlmodel import Session
 
-from app.domain.models import Note
+from src.domain.models import Note
 
 
 def update_note_repository(session: Session, note: Note) -> Note:

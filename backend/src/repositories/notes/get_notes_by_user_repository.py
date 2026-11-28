@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 
-from app.domain.models import Note
+from src.domain.models import Note
 
 
 def get_notes_by_user_repository(session: Session, user_id: str) -> list[Note]:

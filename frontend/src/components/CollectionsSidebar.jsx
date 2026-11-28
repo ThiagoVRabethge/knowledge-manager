@@ -1,94 +1,85 @@
-import { useState } from "react";
 import { Bookmark, Trash2, X } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { CreateCollectionDialog } from "./CreateCollectionDialog";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
 export function CollectionsSidebar({
   collections, selectedCollectionId, onSelectCollection,
   onCreateCollection, onDeleteCollection, mobileOpen, onMobileClose,
 }) {
-  const [hoveredId, setHoveredId] = useState(null);
-
   const sidebarContent = (
     <>
-      <div className="flex items-center justify-between px-4 py-3">
-        <h1 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-          <Bookmark className="h-4 w-4" />
+      <div className="d-flex align-items-center justify-content-between px-4 py-3">
+        <h1 className="small fw-semibold letter-tight d-flex align-items-center gap-2">
+          <Bookmark className="icon-sm" />
           Coleções
         </h1>
-        <div className="flex items-center gap-1">
+        <div className="d-flex align-items-center gap-1">
           <CreateCollectionDialog
             onCreate={onCreateCollection}
             trigger={
-              <button className="h-7 w-7 flex items-center justify-center rounded-md hover:bg-accent" title="Nova coleção">
-                <Bookmark className="h-4 w-4 text-muted-foreground" />
+              <button className="control-height-sm control-width-sm d-flex align-items-center justify-content-center rounded-2 hover-surface" title="Nova coleção">
+                <Bookmark className="icon-sm text-secondary" />
               </button>
             }
           />
           <button
             onClick={onMobileClose}
-            className="lg:hidden h-9 w-9 flex items-center justify-center rounded-md hover:bg-accent"
+            className="d-lg-none square-control d-flex align-items-center justify-content-center rounded-2 hover-surface"
           >
-            <X className="h-4 w-4" />
+            <X className="icon-sm" />
           </button>
         </div>
       </div>
-      <Separator />
+      <hr className="my-2 border-secondary-subtle" />
 
-      <ScrollArea className="flex-1 px-3">
-        <div className="space-y-0.5 py-2 pb-4">
+      <div className="flex-grow-1 px-3 overflow-y-auto">
+        <div className="d-grid gap-1 py-2 pb-4">
           {collections.length === 0 && (
-            <p className="text-xs text-muted-foreground px-2 py-4 text-center">
+            <p className="small text-secondary px-2 py-4 text-center">
               Nenhuma coleção ainda. Crie uma para começar.
             </p>
           )}
           {collections.map((collection) => (
             <div
               key={collection.id}
-              className="group flex items-center"
-              onMouseEnter={() => setHoveredId(collection.id)}
-              onMouseLeave={() => setHoveredId(null)}
+              className="d-flex align-items-center"
             >
               <button
                 onClick={() => onSelectCollection(collection.id)}
                 className={cn(
-                  "flex items-center gap-2 flex-1 py-1.5 px-2 rounded-md text-sm transition-colors",
+                  "d-flex align-items-center gap-2 flex-grow-1 py-2 px-2 rounded-2 small transition-fast",
                   selectedCollectionId === collection.id
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                    ? "bg-body-secondary text-body"
+                    : "text-secondary hover-surface hover-text-body"
                 )}
               >
-                <Bookmark className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{collection.name}</span>
+                <Bookmark className="icon-xs flex-shrink-0" />
+                <span className="text-truncate">{collection.name}</span>
               </button>
               <button
                 onClick={() => onDeleteCollection(collection.id)}
-                className={cn(
-                  "p-1 rounded hover:bg-accent transition-opacity",
-                  hoveredId === collection.id ? "opacity-100" : "opacity-0"
-                )}
+                className="delete-action"
                 title="Excluir coleção"
+                aria-label={`Excluir coleção ${collection.name}`}
               >
-                <Trash2 className="h-3 w-3 text-muted-foreground" />
+                <Trash2 className="icon-xs" />
               </button>
             </div>
           ))}
         </div>
-      </ScrollArea>
+      </div>
     </>
   );
 
   return (
     <>
-      <div className="hidden lg:flex flex-col h-full w-72 border-r bg-card">
+      <div className="d-none d-lg-flex flex-column h-100 sidebar-width border-end surface">
         {sidebarContent}
       </div>
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={onMobileClose} />
-          <div className="absolute left-0 top-0 h-full w-72 bg-card border-r flex flex-col shadow-xl">
+        <div className="position-fixed top-0 start-0 end-0 bottom-0 z-layer d-lg-none">
+          <div className="position-absolute top-0 start-0 end-0 bottom-0 overlay-scrim" onClick={onMobileClose} />
+          <div className="position-absolute start-0 top-0 h-100 sidebar-width surface border-end d-flex flex-column shadow">
             {sidebarContent}
           </div>
         </div>

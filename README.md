@@ -7,7 +7,6 @@ Gerenciador de conhecimento minimalista em Markdown, inspirado no design da Appl
 - **Backend**: FastAPI + SQLModel + Alembic; SQLite em desenvolvimento e PostgreSQL em produção
 - **Backend tooling**: uv + Ruff
 - **Frontend**: React 18 + Bootstrap 5, com interface minimalista em preto e branco
-  (migração gradual dos componentes legados)
 
 ## Funcionalidades
 
@@ -27,21 +26,23 @@ Gerenciador de conhecimento minimalista em Markdown, inspirado no design da Appl
 knowledge-manager/
 ├── backend/
 │   ├── src/
-│   │   ├── infra/          # Settings, engine e segurança
-│   │   ├── routes/notes/   # Uma rota por arquivo
-│   │   ├── controllers/notes/
-│   │   ├── services/notes/
-│   │   ├── repositories/notes/
-│   │   └── schemas/notes/
-│   ├── app/                # Domínios antigos/adaptadores em migração
+│   │   ├── infra/          # Settings, engine, sessões e segurança
+│   │   ├── domain/         # Modelos SQLModel
+│   │   ├── routes/         # Rotas separadas por domínio e endpoint
+│   │   ├── controllers/
+│   │   ├── services/
+│   │   ├── repositories/
+│   │   └── schemas/
 │   ├── migrations/         # Histórico Alembic
 │   └── pyproject.toml      # Dependências e ferramentas via uv
 └── frontend/
     ├── src/
-    │   ├── components/
-    │   ├── hooks/
+    │   ├── components/     # Componentes Bootstrap reutilizáveis
+    │   ├── config/         # Configuração da API
     │   ├── contexts/
-    │   └── pages/
+    │   ├── hooks/
+    │   ├── pages/
+    │   └── services/       # Chamadas HTTP compartilhadas
     ├── package.json
     └── ...
 ```
@@ -55,7 +56,7 @@ cd backend
 uv sync --group dev
 Copy-Item .env.example .env
 uv run alembic upgrade head
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn src.main:app --reload --port 8000
 ```
 
 O backend estará disponível em `http://localhost:8000`.
@@ -66,7 +67,7 @@ Em outro terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 

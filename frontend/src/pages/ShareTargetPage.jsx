@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { useNotes } from "@/hooks/useNotes";
 import { useCollections } from "@/hooks/useCollections";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/Button";
 import { ArrowLeft, FileText, FolderHeart } from "lucide-react";
 
 const SHARE_STORAGE_KEY = "share_target_pending";
@@ -97,13 +97,13 @@ export default function ShareTargetPage() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
-        <div className="text-center space-y-4 max-w-sm px-4">
-          <h1 className="text-2xl font-bold">Knowledge Manager</h1>
-          <p className="text-muted-foreground">
+      <div className="min-vh-100 d-flex align-items-center justify-content-center bg-body text-body">
+        <div className="text-center d-grid gap-3 content-width-sm px-4">
+          <h1 className="fs-3 fw-bold">Knowledge Manager</h1>
+          <p className="text-secondary">
             Faça login para salvar o conteúdo compartilhado.
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="small text-secondary">
             Os dados foram preservados. Após o login, volte para esta página.
           </p>
           <Button onClick={() => navigate("/")}>
@@ -115,90 +115,86 @@ export default function ShareTargetPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
-        <div className="flex items-center gap-3">
+    <div className="min-vh-100 bg-body text-body">
+      <div className="content-width-lg mx-auto px-4 py-5 d-grid gap-4">
+        <div className="d-flex align-items-center gap-3">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => navigate("/")}
-            className="shrink-0"
+            className="flex-shrink-0"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="icon-sm" />
           </Button>
-          <h1 className="text-xl font-bold tracking-tight">
+          <h1 className="fs-4 fw-bold letter-tight">
             Salvar conteúdo
           </h1>
         </div>
 
-        <div className="space-y-4">
+        <div className="d-grid gap-3">
           <div>
-            <label className="block text-sm font-medium mb-1.5">Título</label>
+            <label className="d-block small fw-medium mb-2">Título</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+              className="form-control"
             />
           </div>
 
           {url && (
             <div>
-              <label className="block text-sm font-medium mb-1.5">URL</label>
+              <label className="d-block small fw-medium mb-2">URL</label>
               <input
                 type="text"
                 value={url}
                 readOnly
-                className="w-full px-3 py-2 rounded-md border border-input bg-muted text-muted-foreground text-sm"
+                className="form-control"
               />
             </div>
           )}
 
           {text && (
             <div>
-              <label className="block text-sm font-medium mb-1.5">Texto</label>
+              <label className="d-block small fw-medium mb-2">Texto</label>
               <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={4}
-                className="w-full px-3 py-2 rounded-md border border-input bg-background text-foreground resize-none focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+                className="form-control resize-none"
               />
             </div>
           )}
         </div>
 
-        <div className="flex gap-2">
+        <div className="d-flex gap-2">
           <button
             onClick={() => setMode("note")}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md border text-sm font-medium transition-colors ${
-              mode === "note"
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-background border-input text-foreground hover:bg-accent"
+            className={`btn flex-grow-1 d-flex align-items-center justify-content-center gap-2 ${
+              mode === "note" ? "btn-primary" : "btn-outline-secondary"
             }`}
           >
-            <FileText className="h-4 w-4" />
+            <FileText className="icon-sm" />
             Nota
           </button>
           <button
             onClick={() => setMode("collection")}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md border text-sm font-medium transition-colors ${
-              mode === "collection"
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-background border-input text-foreground hover:bg-accent"
+            className={`btn flex-grow-1 d-flex align-items-center justify-content-center gap-2 ${
+              mode === "collection" ? "btn-primary" : "btn-outline-secondary"
             }`}
           >
-            <FolderHeart className="h-4 w-4" />
+            <FolderHeart className="icon-sm" />
             Coleção
           </button>
         </div>
 
         {mode === "collection" && (
           <div>
-            <label className="block text-sm font-medium mb-1.5">Coleção</label>
+            <label className="d-block small fw-medium mb-2">Coleção</label>
             <select
               value={selectedCollection}
               onChange={(e) => setSelectedCollection(e.target.value)}
-              className="w-full px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+              className="form-select"
             >
               <option value="">Selecione uma coleção</option>
               {collections.map((c) => (
@@ -213,7 +209,7 @@ export default function ShareTargetPage() {
         <Button
           onClick={mode === "note" ? handleSaveNote : handleSaveToCollection}
           disabled={saving || (mode === "collection" && !selectedCollection)}
-          className="w-full"
+          className="w-100"
         >
           {saving ? "Salvando..." : "Salvar"}
         </Button>

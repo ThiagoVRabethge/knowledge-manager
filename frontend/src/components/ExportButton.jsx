@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
-import { API_URL } from "@/lib/utils";
+import { Button } from "@/components/Button";
+import { API_URL } from "@/config/apiUrl";
 import { Download } from "lucide-react";
 
 export function ExportButton() {
@@ -28,10 +28,10 @@ export function ExportButton() {
   };
 
   return (
-    <Button variant="ghost" size="icon" onClick={handleExport} className="h-9 w-9" title="Exportar backup">
-      <Download className="h-4 w-4" />
+    <Button variant="ghost" size="icon" onClick={handleExport} className="square-control" title="Exportar backup">
+      <Download className="icon-sm" />
 
-      <span className="sr-only">Exportar</span>
+      <span className="visually-hidden">Exportar</span>
     </Button>
   );
 }
