@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import List  # noqa: UP035
 
 from fastapi import HTTPException
@@ -37,7 +37,7 @@ class NoteTemplateUseCase:
         for key, value in data.model_dump(exclude_unset=True).items():
             setattr(template, key, value)
 
-        template.updated_at = datetime.utcnow()  # noqa: DTZ003
+        template.updated_at = datetime.now(UTC)
 
         return self.repo.update(template)
 

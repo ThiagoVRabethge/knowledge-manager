@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
-from app.infrastructure.database import get_session
-from app.infrastructure.security import get_current_user
+from src.infra.database import get_session
+from src.infra.security import get_current_user
 from app.use_cases.share import ShareUseCase
 from app.schemas import ShareCreate, NoteRead
 from app.domain.models import User

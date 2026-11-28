@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import List
 
 from fastapi import HTTPException
@@ -75,7 +75,7 @@ class FolderUseCase:
         folder = self.get(folder_id, user_id)
         for key, value in data.model_dump(exclude_unset=True).items():
             setattr(folder, key, value)
-        folder.updated_at = datetime.utcnow()
+        folder.updated_at = datetime.now(UTC)
         updated = self.folder_repo.update(folder)
         self._sync_github(user_id)
         return updated

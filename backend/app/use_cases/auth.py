@@ -4,14 +4,14 @@ from datetime import timedelta
 from fastapi import HTTPException, status
 from sqlmodel import Session
 
-from app.config import settings
+from src.infra.settings import settings
 from app.domain.models import User
 from app.infrastructure.github_auth import (
     exchange_code_for_token,
     get_github_user_email,
 )
 from app.infrastructure.repositories_impl import UserRepository
-from app.infrastructure.security import create_access_token, get_password_hash
+from src.infra.security import create_access_token, get_password_hash
 from app.schemas import Token
 
 

@@ -1,5 +1,5 @@
 import httpx
-from app.config import settings
+from src.infra.settings import settings
 
 class AIService:
     def __init__(self):

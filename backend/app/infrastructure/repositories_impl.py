@@ -17,6 +17,15 @@ from app.domain.repositories import (
     INoteRepository,
     IUserRepository,
 )
+from src.repositories.notes.create_note_repository import create_note_repository
+from src.repositories.notes.delete_note_repository import delete_note_repository
+from src.repositories.notes.get_note_by_id_repository import (
+    get_note_by_id_repository,
+)
+from src.repositories.notes.get_notes_by_user_repository import (
+    get_notes_by_user_repository,
+)
+from src.repositories.notes.update_note_repository import update_note_repository
 
 
 class UserRepository(IUserRepository):
@@ -76,28 +85,19 @@ class NoteRepository(INoteRepository):
         self.session = session
 
     def create(self, note: Note) -> Note:
-        self.session.add(note)
-        self.session.commit()
-        self.session.refresh(note)
-        return note
+        return create_note_repository(self.session, note)
 
     def get_by_id(self, note_id: str) -> Optional[Note]:
-        return self.session.get(Note, note_id)
+        return get_note_by_id_repository(self.session, note_id)
 
     def list_by_user(self, user_id: str) -> List[Note]:
-        return self.session.exec(select(Note).where(Note.user_id == user_id)).all()
+        return get_notes_by_user_repository(self.session, user_id)
 
     def delete(self, note_id: str) -> None:
-        note = self.session.get(Note, note_id)
-        if note:
-            self.session.delete(note)
-            self.session.commit()
+        delete_note_repository(self.session, note_id)
 
     def update(self, note: Note) -> Note:
-        self.session.add(note)
-        self.session.commit()
-        self.session.refresh(note)
-        return note
+        return update_note_repository(self.session, note)
 
 
 # ========== COLEÇÕES ==========

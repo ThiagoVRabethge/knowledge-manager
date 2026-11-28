@@ -1,0 +1,43 @@
+import pytest
+from pydantic import ValidationError
+
+from src.infra.settings import Settings
+
+
+def test_development_defaults_to_sqlite(monkeypatch):
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    settings = Settings(_env_file=None)
+
+    assert settings.environment == "development"
+    assert settings.database_url.startswith("sqlite:")
+
+
+def test_production_rejects_sqlite():
+    with pytest.raises(ValidationError, match="must use PostgreSQL"):
+        Settings(
+            _env_file=None,
+            environment="production",
+            database_url="sqlite:///./knowledge.db",
+            secret_key="production-secret-key-that-is-at-least-32-chars",
+        )
+
+
+def test_production_rejects_development_secret():
+    with pytest.raises(ValidationError, match="must be configured"):
+        Settings(
+            _env_file=None,
+            environment="production",
+            database_url="postgresql://user:pass@localhost/db",
+        )
+
+
+def test_production_accepts_postgresql_with_configured_secret():
+    settings = Settings(
+        _env_file=None,
+        environment="production",
+        database_url="postgresql://user:pass@localhost/db",
+        secret_key="production-secret-key-that-is-at-least-32-chars",
+    )
+
+    assert settings.environment == "production"

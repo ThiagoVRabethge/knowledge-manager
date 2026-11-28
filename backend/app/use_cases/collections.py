@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import List
 
 from fastapi import HTTPException
@@ -45,7 +45,7 @@ class CollectionUseCase:
         collection = self.get_collection(collection_id, user_id)
         for key, value in data.model_dump(exclude_unset=True).items():
             setattr(collection, key, value)
-        collection.updated_at = datetime.utcnow()
+        collection.updated_at = datetime.now(UTC)
         updated = self.collection_repo.update(collection)
         self._sync_github(user_id)
         return updated
@@ -83,7 +83,7 @@ class CollectionUseCase:
         item = self.get_item(item_id, user_id)
         for key, value in data.model_dump(exclude_unset=True).items():
             setattr(item, key, value)
-        item.updated_at = datetime.utcnow()
+        item.updated_at = datetime.now(UTC)
         updated = self.item_repo.update(item)
         self._sync_github(user_id)
         return updated

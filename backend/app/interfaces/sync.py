@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session
 
 from app.domain.models import User
-from app.infrastructure.database import get_session
+from src.infra.database import get_session
 from app.infrastructure.github_auth import exchange_code_for_token
-from app.infrastructure.security import get_current_user
+from src.infra.security import get_current_user
 from app.use_cases.github_sync import GithubSyncUseCase
 
 router = APIRouter(prefix="/sync", tags=["sync"])

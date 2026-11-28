@@ -3,6 +3,13 @@ from typing import List, Optional  # noqa: UP035
 
 from sqlmodel import SQLModel
 
+from src.schemas.notes.note_create_schema import NoteCreate
+from src.schemas.notes.note_link_schema import NoteLink
+from src.schemas.notes.note_read_schema import NoteRead
+from src.schemas.notes.note_update_schema import NoteUpdate
+
+__all__ = ["NoteCreate", "NoteLink", "NoteRead", "NoteUpdate"]
+
 
 class UserCreate(SQLModel):
     email: str
@@ -42,33 +49,6 @@ class FolderTree(FolderRead):
 class FolderUpdate(SQLModel):
     name: Optional[str] = None  # noqa: UP045
     parent_id: Optional[str] = None  # noqa: UP045
-
-
-class NoteCreate(SQLModel):
-    title: str
-    content: str = ""
-    folder_id: Optional[str] = None  # noqa: UP045
-
-
-class NoteRead(SQLModel):
-    id: str
-    title: str
-    content: str
-    folder_id: Optional[str] = None  # noqa: UP045
-    user_id: str
-    created_at: datetime
-    updated_at: datetime
-
-
-class NoteUpdate(SQLModel):
-    title: Optional[str] = None  # noqa: UP045
-    content: Optional[str] = None  # noqa: UP045
-    folder_id: Optional[str] = None  # noqa: UP045
-
-
-class NoteLink(SQLModel):
-    id: str
-    title: str
 
 
 class AIGenerateRequest(SQLModel):

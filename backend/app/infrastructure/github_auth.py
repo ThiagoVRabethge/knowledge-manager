@@ -1,5 +1,5 @@
 import requests
-from app.config import settings
+from src.infra.settings import settings
 
 GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token"
 GITHUB_API_URL = "https://api.github.com"

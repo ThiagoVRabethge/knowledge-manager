@@ -4,8 +4,10 @@ Gerenciador de conhecimento minimalista em Markdown, inspirado no design da Appl
 
 ## Tecnologias
 
-- **Backend**: FastAPI + SQLModel + SQLite
-- **Frontend**: React 18 + TypeScript + Tailwind CSS + shadcn/ui
+- **Backend**: FastAPI + SQLModel + Alembic; SQLite em desenvolvimento e PostgreSQL em produção
+- **Backend tooling**: uv + Ruff
+- **Frontend**: React 18 + Bootstrap 5, com interface minimalista em preto e branco
+  (migração gradual dos componentes legados)
 
 ## Funcionalidades
 
@@ -24,23 +26,22 @@ Gerenciador de conhecimento minimalista em Markdown, inspirado no design da Appl
 ```
 knowledge-manager/
 ├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── models.py
-│   │   ├── schemas.py
-│   │   ├── database.py
-│   │   └── routers/
-│   │       ├── folders.py
-│   │       ├── notes.py
-│   │       └── export.py
-│   └── requirements.txt
+│   ├── src/
+│   │   ├── infra/          # Settings, engine e segurança
+│   │   ├── routes/notes/   # Uma rota por arquivo
+│   │   ├── controllers/notes/
+│   │   ├── services/notes/
+│   │   ├── repositories/notes/
+│   │   └── schemas/notes/
+│   ├── app/                # Domínios antigos/adaptadores em migração
+│   ├── migrations/         # Histórico Alembic
+│   └── pyproject.toml      # Dependências e ferramentas via uv
 └── frontend/
     ├── src/
-    │   ├── App.tsx
     │   ├── components/
     │   ├── hooks/
-    │   ├── types/
-    │   └── lib/
+    │   ├── contexts/
+    │   └── pages/
     ├── package.json
     └── ...
 ```
@@ -51,10 +52,10 @@ knowledge-manager/
 
 ```bash
 cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+uv sync --group dev
+Copy-Item .env.example .env
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload --port 8000
 ```
 
 O backend estará disponível em `http://localhost:8000`.

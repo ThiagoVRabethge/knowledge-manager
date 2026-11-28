@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
 from typing import List
-from app.infrastructure.database import get_session
-from app.infrastructure.security import get_current_user
+from src.infra.database import get_session
+from src.infra.security import get_current_user
 from app.use_cases.collections import CollectionUseCase
 from app.schemas import (
     CollectionCreate, CollectionRead, CollectionUpdate,

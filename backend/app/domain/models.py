@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import List, Optional  # noqa: UP035
 
 from sqlmodel import Field, Relationship, SQLModel
@@ -14,14 +14,14 @@ class User(SQLModel, table=True):
     email: str = Field(index=True, unique=True)
     hashed_password: str
     github_access_token: Optional[str] = Field(default=None, nullable=True)  # noqa: UP045
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class FolderBase(SQLModel):
     name: str = Field(index=True)
     parent_id: Optional[str] = Field(default=None, foreign_key="folder.id", index=True)  # noqa: UP045
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class Folder(FolderBase, table=True):
@@ -38,8 +38,8 @@ class NoteBase(SQLModel):
     title: str = Field(index=True)
     content: str = Field(default="")
     folder_id: Optional[str] = Field(default=None, foreign_key="folder.id", index=True)  # noqa: UP045
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class Note(NoteBase, table=True):
@@ -50,8 +50,8 @@ class Note(NoteBase, table=True):
 
 class CollectionBase(SQLModel):
     name: str = Field(index=True)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class Collection(CollectionBase, table=True):
@@ -64,8 +64,8 @@ class CollectionItemBase(SQLModel):
     title: str = Field(index=True)
     url: str
     description: str = Field(default="")
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class CollectionItem(CollectionItemBase, table=True):
@@ -77,8 +77,8 @@ class CollectionItem(CollectionItemBase, table=True):
 class NoteTemplateBase(SQLModel):
     name: str = Field(index=True)
     content: str = Field(default="")
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class NoteTemplate(NoteTemplateBase, table=True):
