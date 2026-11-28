@@ -52,7 +52,7 @@ export function PWAInstallPrompt() {
           <Download className="icon-md text-on-primary" />
         </div>
         <div className="flex-grow-1 min-width-0">
-          <p className="small fw-medium">Instalar Knowledge</p>
+          <p className="small fw-medium">Instalar Sapien</p>
           <p className="small text-secondary mt-1">
             Adicione à tela inicial para acesso rápido, mesmo offline.
           </p>

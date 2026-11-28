@@ -99,7 +99,7 @@ export default function ShareTargetPage() {
     return (
       <div className="min-vh-100 d-flex align-items-center justify-content-center bg-body text-body">
         <div className="text-center d-grid gap-3 content-width-sm px-4">
-          <h1 className="fs-3 fw-bold">Knowledge Manager</h1>
+          <h1 className="fs-3 fw-bold">Sapien</h1>
           <p className="text-secondary">
             Faça login para salvar o conteúdo compartilhado.
           </p>

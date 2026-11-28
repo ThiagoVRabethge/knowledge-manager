@@ -1,4 +1,4 @@
-# Backend - Knowledge Manager
+# Backend - Sapien
 
 API REST em FastAPI para gerenciamento de conhecimento, usando SQLModel e Alembic.
 

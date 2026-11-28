@@ -16,7 +16,7 @@ export function ExportButton() {
 
     a.href = url;
 
-    a.download = "knowledge-backup.zip";
+    a.download = "sapien-backup.zip";
 
     document.body.appendChild(a);
 

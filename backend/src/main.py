@@ -13,7 +13,7 @@ from src.routes.sharing import router as sharing_router
 from src.routes.sync import router as sync_router
 from src.routes.templates import router as templates_router
 
-app = FastAPI(title="Knowledge Manager", version="2.3.0")
+app = FastAPI(title="Sapien API", version="2.3.0")
 
 app.add_middleware(
     CORSMiddleware,

@@ -1,12 +1,12 @@
-const CACHE_NAME = "knowledge-v1";
+const CACHE_NAME = "sapien-v3";
 
 const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/share",
   "/manifest.json",
-  "/icon-192.svg",
-  "/icon-512.svg",
+  "/icon-192.png",
+  "/icon-512.png",
 ];
 
 const IS_DEV = self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1";

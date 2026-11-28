@@ -531,6 +531,7 @@ button {
 .login-brand-icon {
   width: 3rem;
   height: 3rem;
+  object-fit: cover;
 }
 
 .login-error {
@@ -650,17 +651,12 @@ html[data-bs-theme="dark"] .btn-close:focus {
 
 .sidebar-brand-mark,
 .app-loading-mark {
-  display: grid;
+  display: block;
   width: 36px;
   height: 36px;
   flex: 0 0 36px;
-  place-items: center;
-  border: 1px solid #4a4a4a;
   border-radius: 11px;
-  background: #f3f3f3;
-  color: #111;
-  font-size: 17px;
-  font-weight: 700;
+  object-fit: cover;
 }
 
 .sidebar-brand strong,

@@ -1,4 +1,4 @@
-# Knowledge Manager
+# Sapien
 
 Gerenciador de conhecimento minimalista em Markdown, inspirado no design da Apple.
 

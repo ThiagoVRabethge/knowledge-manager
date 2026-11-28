@@ -87,9 +87,9 @@ export function Sidebar({
   const content = (
     <aside className="app-sidebar">
       <header className="sidebar-brand">
-        <div className="sidebar-brand-mark" aria-hidden="true">K</div>
+        <img className="sidebar-brand-mark" src="/icon-192.png" alt="" />
         <div className="min-width-0">
-          <strong>Knowledge</strong>
+          <strong>Sapien</strong>
           <span>Seu espaço de notas</span>
         </div>
         <button

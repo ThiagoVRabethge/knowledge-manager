@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { BookOpen, Github } from "lucide-react";
+import { Github } from "lucide-react";
 import { useGithubAuth } from "@/hooks/useGithubAuth";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -26,10 +26,13 @@ export function LoginScreen() {
     <main className="container min-vh-100 d-flex align-items-center justify-content-center py-4">
       <section className="login-panel w-100">
         <div className="d-flex flex-column align-items-center gap-2 mb-4">
-          <div className="login-brand-icon rounded-3 bg-light text-dark d-flex align-items-center justify-content-center">
-            <BookOpen aria-hidden="true" size={24} />
-          </div>
-          <h1 className="h4 fw-semibold mb-0">Knowledge</h1>
+          <img
+            className="login-brand-icon rounded-3"
+            src="/icon-192.png"
+            alt=""
+            aria-hidden="true"
+          />
+          <h1 className="h4 fw-semibold mb-0">Sapien</h1>
           <p className="small text-secondary mb-0">Entre com sua conta GitHub</p>
         </div>
 

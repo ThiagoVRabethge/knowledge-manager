@@ -245,7 +245,7 @@ export default function HomePage() {
   if (authLoading) {
     return (
       <main className="app-loading-screen" aria-label="Carregando">
-        <span className="app-loading-mark">K</span>
+        <img className="app-loading-mark" src="/icon-192.png" alt="" />
         <span>Preparando seu espaço...</span>
       </main>
     );
@@ -288,7 +288,7 @@ export default function HomePage() {
               <Menu size={19} />
             </button>
             <div className="min-width-0">
-              <span className="workspace-eyebrow">KNOWLEDGE MANAGER</span>
+              <span className="workspace-eyebrow">SAPIEN</span>
               <h1 className="workspace-title">
                 {currentNote ? "Editor de notas" : currentCollection ? "Coleções" : "Seu espaço"}
               </h1>
