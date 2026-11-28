@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { API_URL, authFetch } from "@/lib/utils";
+import { API_URL } from "@/config/apiUrl";
+import { authFetch } from "@/services/authFetch";
+import { getApiErrorMessage } from "@/services/getApiErrorMessage";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function useTemplates() {
@@ -12,6 +14,9 @@ export function useTemplates() {
     setLoading(true);
     try {
       const res = await authFetch(`${API_URL}/templates`);
+      if (!res.ok) {
+        throw new Error(await getApiErrorMessage(res, "Falha ao carregar templates"));
+      }
       const data = await res.json();
       setTemplates(data);
     } finally {
@@ -24,7 +29,7 @@ export function useTemplates() {
       method: "POST",
       body: JSON.stringify({ name, content }),
     });
-    if (!res.ok) throw new Error("Failed to create template");
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao criar template"));
     const created = await res.json();
     setTemplates((prev) => [created, ...prev]);
     return created;
@@ -35,7 +40,7 @@ export function useTemplates() {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
-    if (!res.ok) throw new Error("Failed to update template");
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao salvar template"));
     const updated = await res.json();
     setTemplates((prev) => prev.map((t) => (t.id === id ? updated : t)));
     return updated;
@@ -45,12 +50,16 @@ export function useTemplates() {
     const res = await authFetch(`${API_URL}/templates/${id}`, {
       method: "DELETE",
     });
-    if (!res.ok) throw new Error("Failed to delete template");
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao excluir template"));
     setTemplates((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   useEffect(() => {
-    if (user) fetchTemplates();
+    if (user) {
+      fetchTemplates().catch((error) =>
+        console.error("Failed to load templates", error)
+      );
+    }
   }, [user, fetchTemplates]);
 
   return {

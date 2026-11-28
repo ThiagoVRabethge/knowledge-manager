@@ -1,9 +1,14 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "bootstrap/dist/css/bootstrap.min.css";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import App from "./App";
 import "./index.css";
+
+document.documentElement.dataset.bsTheme = "dark";
+document.documentElement.classList.remove("light");
+document.documentElement.classList.add("dark");
 
 const params = new URLSearchParams(window.location.search);
 if (window.opener && params.get("state") === "knowledge-sync" && params.get("code")) {

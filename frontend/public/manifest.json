@@ -1,25 +1,25 @@
 {
-  "name": "Knowledge Manager",
-  "short_name": "Knowledge",
-  "description": "Gerenciador de conhecimento pessoal com notas em Markdown",
+  "name": "Sapien",
+  "short_name": "Sapien",
+  "description": "Seu espaço pessoal para notas e conhecimento",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#18181b",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "orientation": "portrait-primary",
   "scope": "/",
   "version": "2.3.0",
   "icons": [
     {
-      "src": "/icon-192.svg",
+      "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icon-512.svg",
+      "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ],

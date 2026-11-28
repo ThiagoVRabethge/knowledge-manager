@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { ExternalLink, Trash2, Bookmark, Menu, Link as LinkIcon, LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
+import { ExternalLink, Trash2, Link as LinkIcon } from "lucide-react";
+import { Button } from "@/components/Button";
 import { AddLinkDialog } from "./AddLinkDialog";
 
 export function CollectionItemsPanel({
-  collection, onAddLink, onDeleteLink, onMobileMenu, onLogout,
+  collection, onAddLink, onDeleteLink,
 }) {
   const [deletingId, setDeletingId] = useState(null);
 
@@ -27,93 +25,68 @@ export function CollectionItemsPanel({
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b gap-2">
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 shrink-0 lg:hidden"
-            onClick={onMobileMenu}
-          >
-            <Menu className="h-4 w-4" />
-          </Button>
-          <div className="flex items-center gap-2 min-w-0">
-            <Bookmark className="h-4 w-4 text-muted-foreground shrink-0" />
-            <h2 className="text-base sm:text-lg font-semibold tracking-tight truncate">
-              {collection.name}
-            </h2>
-            <span className="text-xs text-muted-foreground shrink-0">
-              {collection.items.length} link{collection.items.length !== 1 ? "s" : ""}
-            </span>
-          </div>
+    <div className="d-flex flex-column h-100">
+      <div className="collection-toolbar">
+        <div>
+          <strong>{collection.items.length} links salvos</strong>
+          <span>Links úteis reunidos em um só lugar.</span>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <AddLinkDialog
-            collectionId={collection.id}
-            onAdd={onAddLink}
-            trigger={
-              <Button size="sm" className="h-8 gap-1.5">
-                <LinkIcon className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Adicionar</span>
-              </Button>
-            }
-          />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 hidden lg:flex"
-            onClick={onLogout}
-            title="Sair"
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
-        </div>
+        <AddLinkDialog
+          collectionId={collection.id}
+          onAdd={onAddLink}
+          trigger={
+            <Button size="sm" className="collection-add-button">
+              <LinkIcon size={15} />
+              <span>Adicionar link</span>
+            </Button>
+          }
+        />
       </div>
 
-      <Separator />
+      <hr className="my-2 border-secondary-subtle" />
 
-      <ScrollArea className="flex-1">
-        <div className="p-4 sm:p-6">
+      <div className="flex-grow-1 overflow-y-auto">
+        <div className="p-4 p-sm-4">
           {collection.items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-              <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3">
-                <LinkIcon className="h-6 w-6 text-muted-foreground/50" />
+            <div className="d-flex flex-column align-items-center justify-content-center py-5 text-secondary">
+              <div className="empty-state-icon rounded-3 bg-body-secondary d-flex align-items-center justify-content-center mb-3">
+                <LinkIcon className="icon-md text-secondary" />
               </div>
-              <p className="text-sm font-medium">Nenhum link nesta coleção</p>
-              <p className="text-xs mt-1">Adicione seu primeiro link acima</p>
+              <p className="small fw-medium">Nenhum link nesta coleção</p>
+              <p className="small mt-1">Adicione seu primeiro link acima</p>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="cards-grid">
               {collection.items.map((item) => (
                 <div
                   key={item.id}
-                  className="group relative border rounded-xl p-4 bg-card hover:border-primary/50 transition-colors"
+                  className="reveal-parent position-relative border rounded-3 p-4 surface hover-border-strong transition-fast"
                 >
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <h3 className="text-sm font-medium line-clamp-2 flex-1">{item.title}</h3>
+                  <div className="d-flex align-items-start justify-content-between gap-2 mb-2">
+                    <h3 className="small fw-medium text-clamp-2 flex-grow-1">{item.title}</h3>
                     <button
                       onClick={() => handleDelete(item.id)}
                       disabled={deletingId === item.id}
-                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all shrink-0"
+                      className="delete-action flex-shrink-0"
                       title="Excluir link"
+                      aria-label={`Excluir link ${item.title}`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="icon-xs" />
                     </button>
                   </div>
                   {item.description && (
-                    <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{item.description}</p>
+                    <p className="small text-secondary mb-3 text-clamp-2">{item.description}</p>
                   )}
                   <a
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline underline-offset-4"
+                    className="d-inline-flex align-items-center gap-2 small text-primary hover-underline text-underline-offset"
                   >
-                    <ExternalLink className="h-3 w-3" />
-                    <span className="truncate max-w-[200px]">{item.url}</span>
+                    <ExternalLink className="icon-xs" />
+                    <span className="text-truncate content-width-xs">{item.url}</span>
                   </a>
-                  <p className="text-[10px] text-muted-foreground mt-3">
+                  <p className="tiny-text text-secondary mt-2">
                     Adicionado em {formatDate(item.created_at)}
                   </p>
                 </div>
@@ -121,7 +94,7 @@ export function CollectionItemsPanel({
             </div>
           )}
         </div>
-      </ScrollArea>
+      </div>
     </div>
   );
 }

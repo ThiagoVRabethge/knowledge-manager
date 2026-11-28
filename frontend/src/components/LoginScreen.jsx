@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { BookOpen, Github } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Github } from "lucide-react";
 import { useGithubAuth } from "@/hooks/useGithubAuth";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -24,28 +23,36 @@ export function LoginScreen() {
   }, [getCodeFromUrl, clearCodeFromUrl, login]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="flex flex-col items-center space-y-2">
-          <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center">
-            <BookOpen className="h-6 w-6 text-primary-foreground" />
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">Knowledge</h1>
-          <p className="text-sm text-muted-foreground">Entre com sua conta GitHub</p>
+    <main className="container min-vh-100 d-flex align-items-center justify-content-center py-4">
+      <section className="login-panel w-100">
+        <div className="d-flex flex-column align-items-center gap-2 mb-4">
+          <img
+            className="login-brand-icon rounded-3"
+            src="/icon-192.png"
+            alt=""
+            aria-hidden="true"
+          />
+          <h1 className="h4 fw-semibold mb-0">Sapien</h1>
+          <p className="small text-secondary mb-0">Entre com sua conta GitHub</p>
         </div>
 
-        {error && <p className="text-sm text-destructive text-center">{error}</p>}
+        {error && (
+          <p className="login-error small text-center mb-3" role="alert">
+            {error}
+          </p>
+        )}
 
-        <Button
-          variant="outline"
-          className="w-full h-11 gap-2"
+        <button
+          type="button"
+          className="btn btn-outline-light w-100 d-flex align-items-center justify-content-center gap-2"
+          style={{ minHeight: "44px" }}
           onClick={redirectToGithub}
           disabled={!ready || loading}
         >
-          <Github className="h-4 w-4" />
+          <Github aria-hidden="true" size={16} />
           {loading ? "Carregando..." : "Entrar com GitHub"}
-        </Button>
-      </div>
-    </div>
+        </button>
+      </section>
+    </main>
   );
 }

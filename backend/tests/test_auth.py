@@ -1,31 +1,73 @@
-def test_register(client):
-    resp = client.post("/auth/register", json={"email": "a@b.com", "password": "123456"})
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["email"] == "a@b.com"
-    assert "id" in data
+from sqlmodel import select
 
-def test_register_duplicate(client):
-    client.post("/auth/register", json={"email": "a@b.com", "password": "123456"})
-    resp = client.post("/auth/register", json={"email": "a@b.com", "password": "123456"})
-    assert resp.status_code == 400
+from src.domain.models import User
+from src.infra.database import get_session
+from src.infra.security import verify_password
+from src.main import app
 
-def test_login_success(client):
-    client.post("/auth/register", json={"email": "a@b.com", "password": "123456"})
-    resp = client.post("/auth/login", data={"username": "a@b.com", "password": "123456"})
-    assert resp.status_code == 200
-    assert "access_token" in resp.json()
 
-def test_login_wrong_password(client):
-    client.post("/auth/register", json={"email": "a@b.com", "password": "123456"})
-    resp = client.post("/auth/login", data={"username": "a@b.com", "password": "wrong"})
-    assert resp.status_code == 401
+def test_github_login_creates_user_and_cookie(client, monkeypatch):
+    monkeypatch.setattr(
+        "src.services.auth.github_login_service.exchange_github_code_service",
+        lambda code: "github-token",
+    )
+    monkeypatch.setattr(
+        "src.services.auth.github_login_service.get_github_user_email_service",
+        lambda access_token: {"email": "octocat@example.com"},
+    )
+
+    response = client.post("/auth/github", json={"code": "oauth-code"})
+
+    assert response.status_code == 200
+    assert response.json()["token_type"] == "bearer"
+    assert response.headers["set-cookie"].startswith("access_token=")
+    assert "HttpOnly" in response.headers["set-cookie"]
+    assert "Max-Age=" in response.headers["set-cookie"]
+    session_generator = app.dependency_overrides[get_session]()
+    session = next(session_generator)
+    user = session.exec(select(User)).one()
+    assert user.email == "octocat@example.com"
+    assert user.github_access_token == "github-token"
+    session_generator.close()
+
+
+def test_github_login_updates_existing_github_token(client, monkeypatch):
+    monkeypatch.setattr(
+        "src.services.auth.github_login_service.exchange_github_code_service",
+        lambda code: "new-token",
+    )
+    monkeypatch.setattr(
+        "src.services.auth.github_login_service.get_github_user_email_service",
+        lambda access_token: {"email": "octocat@example.com"},
+    )
+
+    first = client.post("/auth/github", json={"code": "first"})
+    second = client.post("/auth/github", json={"code": "second"})
+
+    assert first.status_code == second.status_code == 200
+    session_generator = app.dependency_overrides[get_session]()
+    session = next(session_generator)
+    users = session.exec(select(User)).all()
+    assert len(users) == 1
+    assert users[0].github_access_token == "new-token"
+    session_generator.close()
+
+
+def test_password_registration_and_login_are_not_product_endpoints(client):
+    assert client.post("/auth/register", json={}).status_code == 404
+    assert client.post("/auth/login", data={}).status_code == 404
+
 
 def test_me_authenticated(client, auth_headers):
-    resp = client.get("/auth/me", headers=auth_headers)
-    assert resp.status_code == 200
-    assert resp.json()["email"] == "test@example.com"
+    response = client.get("/auth/me", headers=auth_headers)
+    assert response.status_code == 200
+    assert response.json()["email"] == "test@example.com"
+
 
 def test_me_unauthenticated(client):
-    resp = client.get("/auth/me")
-    assert resp.status_code == 403
+    response = client.get("/auth/me")
+    assert response.status_code == 401
+
+
+def test_verify_password_rejects_malformed_hash():
+    assert verify_password("password", "not-an-argon2-hash") is False

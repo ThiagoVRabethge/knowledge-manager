@@ -1,5 +1,4 @@
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/Button";
 import { useTemplates } from "@/hooks/useTemplates";
 import { Clock, Eye, ListTodo, Pencil, Save, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -103,30 +102,30 @@ export function TemplateEditor({ template, onBack }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-background flex flex-col">
-      <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b gap-2">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
+    <div className="position-fixed top-0 start-0 end-0 bottom-0 z-layer bg-body d-flex flex-column">
+      <div className="d-flex align-items-center justify-content-between px-4 px-sm-4 py-3 border-bottom gap-2">
+        <div className="d-flex align-items-center gap-2 flex-grow-1 min-width-0">
           <Button
             variant="ghost"
             size="icon"
             onClick={onBack}
-            className="h-7 w-7"
+            className="control-height-sm control-width-sm"
             title="Voltar"
           >
-            <X className="h-4 w-4" />
+            <X className="icon-sm" />
           </Button>
 
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="text-base sm:text-lg font-semibold tracking-tight bg-transparent border-0 outline-none placeholder:text-muted-foreground w-full"
+            className="fs-6 responsive-heading fw-semibold letter-tight bg-transparent border-0 placeholder-text-secondary w-100"
             placeholder="Nome do template"
           />
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          <div className="hidden sm:flex items-center gap-1 text-xs text-muted-foreground mr-2">
-            <Clock className="h-3 w-3" />
+        <div className="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+          <div className="d-none d-sm-flex align-items-center gap-1 small text-secondary me-2">
+            <Clock className="icon-xs" />
 
             {saving ? "Salvando..." : `Salvo ${formatDate(lastSaved)}`}
           </div>
@@ -135,59 +134,59 @@ export function TemplateEditor({ template, onBack }) {
             variant="ghost"
             size="icon"
             onClick={handleInsertChecklistItem}
-            className="h-7 w-7"
+            className="control-height-sm control-width-sm"
             title="Inserir item de checklist"
           >
-            <ListTodo className="h-3.5 w-3.5" />
+            <ListTodo className="icon-xs" />
           </Button>
 
-          <div className="flex items-center bg-muted rounded-lg p-0.5">
+          <div className="d-flex align-items-center bg-body-secondary rounded-3 p-1">
             <Button
               variant={mode === "edit" ? "secondary" : "ghost"}
               size="sm"
-              className="h-7 px-2 sm:px-2.5"
+              className="control-height-sm px-2 px-sm-2"
               onClick={() => setMode("edit")}
             >
-              <Pencil className="h-3.5 w-3.5 sm:mr-1.5" />
+              <Pencil className="icon-xs me-sm-2" />
 
-              <span className="hidden sm:inline">Editar</span>
+              <span className="d-none d-sm-inline">Editar</span>
             </Button>
 
             <Button
               variant={mode === "preview" ? "secondary" : "ghost"}
               size="sm"
-              className="h-7 px-2 sm:px-2.5"
+              className="control-height-sm px-2 px-sm-2"
               onClick={() => setMode("preview")}
             >
-              <Eye className="h-3.5 w-3.5 sm:mr-1.5" />
+              <Eye className="icon-xs me-sm-2" />
 
-              <span className="hidden sm:inline">Visualizar</span>
+              <span className="d-none d-sm-inline">Visualizar</span>
             </Button>
           </div>
 
-          <Button size="sm" className="h-7" onClick={handleManualSave} disabled={saving}>
-            <Save className="h-3.5 w-3.5 sm:mr-1.5" />
+          <Button size="sm" className="control-height-sm" onClick={handleManualSave} disabled={saving}>
+            <Save className="icon-xs me-sm-2" />
 
-            <span className="hidden sm:inline">Salvar</span>
+            <span className="d-none d-sm-inline">Salvar</span>
           </Button>
         </div>
       </div>
 
-      <Separator />
+      <hr className="my-2 border-secondary-subtle" />
 
-      <div className="flex-1 overflow-hidden relative">
+      <div className="flex-grow-1 overflow-hidden position-relative">
         {
           mode === "edit" ? (
             <textarea
               ref={textareaRef}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="w-full h-full resize-none outline-none p-4 sm:p-6 markdown-editor bg-transparent text-sm"
+              className="w-100 h-100 resize-none border-0 p-4 p-sm-4 markdown-editor bg-transparent small"
               placeholder="Conteúdo em Markdown..."
               spellCheck={false}
             />
           ) : (
-            <div className="h-full overflow-y-auto p-4 sm:p-6">
+            <div className="h-100 overflow-y-auto p-4 p-sm-4">
               <NoteViewer content={content} onLinkClick={() => { }} />
             </div>
           )

@@ -1,11 +1,12 @@
-# Knowledge Manager
+# Sapien
 
 Gerenciador de conhecimento minimalista em Markdown, inspirado no design da Apple.
 
 ## Tecnologias
 
-- **Backend**: FastAPI + SQLModel + SQLite
-- **Frontend**: React 18 + TypeScript + Tailwind CSS + shadcn/ui
+- **Backend**: FastAPI + SQLModel + Alembic; SQLite em desenvolvimento e PostgreSQL em produção
+- **Backend tooling**: uv + Ruff
+- **Frontend**: React 18 + Bootstrap 5, com interface minimalista em preto e branco
 
 ## Funcionalidades
 
@@ -24,23 +25,24 @@ Gerenciador de conhecimento minimalista em Markdown, inspirado no design da Appl
 ```
 knowledge-manager/
 ├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── models.py
-│   │   ├── schemas.py
-│   │   ├── database.py
-│   │   └── routers/
-│   │       ├── folders.py
-│   │       ├── notes.py
-│   │       └── export.py
-│   └── requirements.txt
+│   ├── src/
+│   │   ├── infra/          # Settings, engine, sessões e segurança
+│   │   ├── domain/         # Modelos SQLModel
+│   │   ├── routes/         # Rotas separadas por domínio e endpoint
+│   │   ├── controllers/
+│   │   ├── services/
+│   │   ├── repositories/
+│   │   └── schemas/
+│   ├── migrations/         # Histórico Alembic
+│   └── pyproject.toml      # Dependências e ferramentas via uv
 └── frontend/
     ├── src/
-    │   ├── App.tsx
-    │   ├── components/
+    │   ├── components/     # Componentes Bootstrap reutilizáveis
+    │   ├── config/         # Configuração da API
+    │   ├── contexts/
     │   ├── hooks/
-    │   ├── types/
-    │   └── lib/
+    │   ├── pages/
+    │   └── services/       # Chamadas HTTP compartilhadas
     ├── package.json
     └── ...
 ```
@@ -51,10 +53,10 @@ knowledge-manager/
 
 ```bash
 cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+uv sync --group dev
+Copy-Item .env.example .env
+uv run alembic upgrade head
+uv run uvicorn src.main:app --reload --port 8000
 ```
 
 O backend estará disponível em `http://localhost:8000`.
@@ -65,7 +67,7 @@ Em outro terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 

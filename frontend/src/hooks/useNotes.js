@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { API_URL, authFetch } from "@/lib/utils";
+import { API_URL } from "@/config/apiUrl";
+import { authFetch } from "@/services/authFetch";
+import { getApiErrorMessage } from "@/services/getApiErrorMessage";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function useNotes() {
@@ -17,6 +19,7 @@ export function useNotes() {
         ? `${API_URL}/notes?folder_id=${folderId}`
         : `${API_URL}/notes`;
       const res = await authFetch(url);
+      if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao carregar notas"));
       const data = await res.json();
       setNotes(data);
     } finally {
@@ -27,6 +30,7 @@ export function useNotes() {
   const refreshNotes = useCallback(async () => {
     if (!user) return;
     const res = await authFetch(`${API_URL}/notes`);
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao atualizar notas"));
     const data = await res.json();
     setNotes(data);
   }, [user]);
@@ -34,6 +38,7 @@ export function useNotes() {
   const searchNotes = useCallback(async (q) => {
     if (!user || !q.trim()) return [];
     const res = await authFetch(`${API_URL}/notes/search?q=${encodeURIComponent(q)}`);
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao buscar notas"));
     return res.json();
   }, [user]);
 
@@ -41,7 +46,7 @@ export function useNotes() {
     const cached = notesRef.current.find((n) => n.id === id);
     if (cached) return cached;
     const res = await authFetch(`${API_URL}/notes/${id}`);
-    if (!res.ok) throw new Error("Note not found");
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Nota não encontrada"));
     return res.json();
   }, []);
 
@@ -50,7 +55,7 @@ export function useNotes() {
       method: "POST",
       body: JSON.stringify({ title, content, folder_id: folderId || null }),
     });
-    if (!res.ok) throw new Error("Failed to create note");
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao criar nota"));
     const note = await res.json();
     setNotes((prev) => [note, ...prev]);
     return note;
@@ -61,7 +66,7 @@ export function useNotes() {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
-    if (!res.ok) throw new Error("Failed to update note");
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao salvar nota"));
     const updated = await res.json();
     setNotes((prev) => prev.map((n) => (n.id === id ? updated : n)));
     return updated;
@@ -71,22 +76,24 @@ export function useNotes() {
     const res = await authFetch(`${API_URL}/notes/${id}`, {
       method: "DELETE",
     });
-    if (!res.ok) throw new Error("Failed to delete note");
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao excluir nota"));
     setNotes((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
   const getLinks = useCallback(async (id) => {
     const res = await authFetch(`${API_URL}/notes/${id}/links`);
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao carregar links"));
     return res.json();
   }, []);
 
   const getBacklinks = useCallback(async (id) => {
     const res = await authFetch(`${API_URL}/notes/${id}/backlinks`);
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao carregar referências"));
     return res.json();
   }, []);
 
   useEffect(() => {
-    if (user) fetchNotes();
+    if (user) fetchNotes().catch((error) => console.error("Failed to load notes", error));
   }, [user, fetchNotes]);
 
   return {

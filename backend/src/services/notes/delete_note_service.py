@@ -1,0 +1,9 @@
+from sqlmodel import Session
+
+from src.repositories.notes.delete_note_repository import delete_note_repository
+from src.services.notes.get_note_by_id_service import get_note_by_id_service
+
+
+def delete_note_service(session: Session, note_id: str, user_id: str) -> None:
+    note = get_note_by_id_service(session, note_id, user_id)
+    delete_note_repository(session, note.id)

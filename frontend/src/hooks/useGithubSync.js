@@ -1,4 +1,5 @@
-import { API_URL, authFetch } from "@/lib/utils";
+import { API_URL } from "@/config/apiUrl";
+import { authFetch } from "@/services/authFetch";
 
 export function useGithubSync() {
   const syncUpload = async (accessToken) => {

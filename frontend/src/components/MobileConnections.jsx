@@ -2,33 +2,33 @@ import { X, FileText, Link2 } from "lucide-react";
 
 export function MobileConnections({ links, backlinks, onSelectNote, onClose }) {
   return (
-    <div className="fixed inset-0 z-50 lg:hidden">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="absolute bottom-0 left-0 right-0 bg-card border-t rounded-t-2xl max-h-[70vh] flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b">
-          <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-            <Link2 className="h-4 w-4" />
+    <div className="position-fixed top-0 start-0 end-0 bottom-0 z-layer d-lg-none">
+      <div className="position-absolute top-0 start-0 end-0 bottom-0 overlay-scrim" onClick={onClose} />
+      <div className="position-absolute bottom-0 start-0 end-0 surface border-top rounded-top-3 max-height-mobile d-flex flex-column">
+        <div className="d-flex align-items-center justify-content-between px-4 py-3 border-bottom">
+          <h3 className="small fw-semibold letter-tight d-flex align-items-center gap-2">
+            <Link2 className="icon-sm" />
             Conexões
           </h3>
-          <button onClick={onClose} className="p-1 rounded hover:bg-accent">
-            <X className="h-4 w-4" />
+          <button onClick={onClose} className="p-1 rounded hover-surface">
+            <X className="icon-sm" />
           </button>
         </div>
-        <div className="overflow-y-auto p-4 space-y-4">
+        <div className="overflow-y-auto p-4 d-grid gap-3">
           {links.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+              <p className="small fw-medium text-secondary text-uppercase letter-wide mb-2">
                 Links para
               </p>
-              <div className="space-y-1">
+              <div className="d-grid gap-1">
                 {links.map((link) => (
                   <button
                     key={link.id}
                     onClick={() => { onSelectNote(link.id); onClose(); }}
-                    className="flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+                    className="d-flex align-items-center gap-2 w-100 px-2 py-2 rounded-2 small text-secondary hover-surface hover-text-body transition-fast"
                   >
-                    <FileText className="h-3.5 w-3.5" />
-                    <span className="truncate">{link.title}</span>
+                    <FileText className="icon-xs" />
+                    <span className="text-truncate">{link.title}</span>
                   </button>
                 ))}
               </div>
@@ -37,18 +37,18 @@ export function MobileConnections({ links, backlinks, onSelectNote, onClose }) {
 
           {backlinks.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+              <p className="small fw-medium text-secondary text-uppercase letter-wide mb-2">
                 Referenciado por
               </p>
-              <div className="space-y-1">
+              <div className="d-grid gap-1">
                 {backlinks.map((link) => (
                   <button
                     key={link.id}
                     onClick={() => { onSelectNote(link.id); onClose(); }}
-                    className="flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+                    className="d-flex align-items-center gap-2 w-100 px-2 py-2 rounded-2 small text-secondary hover-surface hover-text-body transition-fast"
                   >
-                    <FileText className="h-3.5 w-3.5" />
-                    <span className="truncate">{link.title}</span>
+                    <FileText className="icon-xs" />
+                    <span className="text-truncate">{link.title}</span>
                   </button>
                 ))}
               </div>
@@ -56,7 +56,7 @@ export function MobileConnections({ links, backlinks, onSelectNote, onClose }) {
           )}
 
           {links.length === 0 && backlinks.length === 0 && (
-            <p className="text-xs text-muted-foreground text-center py-4">
+            <p className="small text-secondary text-center py-4">
               Nenhuma conexão encontrada. Use [[Título]] para linkar notas.
             </p>
           )}

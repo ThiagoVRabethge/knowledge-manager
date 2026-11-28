@@ -1,9 +1,6 @@
-import { Button } from "@/components/ui/button";
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter,
-  DialogHeader, DialogTitle, DialogTrigger,
-} from "@/components/ui/dialog";
-import { API_URL } from "@/lib/utils";
+import { Button } from "./Button";
+import { Modal } from "./Modal";
+import { API_URL } from "@/config/apiUrl";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
 
@@ -41,41 +38,39 @@ export function AIGenerateDialog({ context, onInsert }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-7 gap-1.5">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">IA</span>
+    <Modal
+      open={open}
+      onClose={setOpen}
+      title="Gerar com IA"
+      description="Descreva o que você quer que a IA escreva para esta nota."
+      trigger={
+        <Button variant="ghost" size="sm" className="gap-2" onClick={() => setOpen(true)}>
+          <Sparkles className="icon-xs" />
+          <span className="d-none d-sm-inline">IA</span>
         </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-lg max-h-[80vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Gerar com IA</DialogTitle>
-          <DialogDescription>
-            Descreva o que você quer que a IA escreva para esta nota.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 py-4 overflow-hidden flex-1">
+      }
+    >
+      <div className="d-grid gap-3">
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ex: Escreva um resumo sobre..."
-            className="w-full h-20 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="form-control"
+            rows={4}
           />
           <Button onClick={handleGenerate} disabled={loading || !prompt.trim()}>
             {loading ? "Gerando..." : "Gerar"}
           </Button>
           {result && (
-            <div className="border rounded-md p-3 bg-muted/50 overflow-y-auto max-h-[200px]">
-              <pre className="text-xs whitespace-pre-wrap font-mono">{result}</pre>
+            <div className="border rounded p-3 bg-body-secondary overflow-y-auto modal-result">
+              <pre className="small text-break font-monospace mb-0">{result}</pre>
             </div>
           )}
-        </div>
-        <DialogFooter>
+      </div>
+      <div className="d-flex justify-content-end gap-2 mt-2">
           <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
           <Button onClick={handleInsert} disabled={!result}>Inserir na nota</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </Modal>
   );
 }
