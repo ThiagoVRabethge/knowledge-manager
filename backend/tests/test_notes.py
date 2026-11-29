@@ -64,3 +64,19 @@ def test_note_isolation(client):
 
     resp = client.get(f"/notes/{note['id']}", headers=h2)
     assert resp.status_code == 404
+
+
+def test_delete_note_isolation(client):
+    owner_headers = create_auth_headers("note-owner@t.com")
+    note = client.post(
+        "/notes", json={"title": "Private note"}, headers=owner_headers
+    ).json()
+    other_user_headers = create_auth_headers("other-user@t.com")
+
+    response = client.delete(
+        f"/notes/{note['id']}", headers=other_user_headers
+    )
+
+    assert response.status_code == 404
+    response = client.get(f"/notes/{note['id']}", headers=owner_headers)
+    assert response.status_code == 200

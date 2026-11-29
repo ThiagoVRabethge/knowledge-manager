@@ -5,9 +5,10 @@ import { AIGenerateDialog } from "./AIGenerateDialog";
 import { NoteViewer } from "./NoteViewer";
 import { WikiAutocomplete } from "./WikiAutocomplete";
 import { useTemplates } from "@/hooks/useTemplates";
-import { LayoutTemplate } from "lucide-react"; // ou outro ícone adequado
+import { LayoutTemplate } from "lucide-react";
+import { ImageUploader } from "./ImageUploader";
 
-export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }) {
+export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes, uploadImage, deleteImage, getImageUrl, getImageBase64Src, images = [], onImagesChange }) {
   const [title, setTitle] = useState(note.title);
 
   const [content, setContent] = useState(note.content);
@@ -18,7 +19,12 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
 
   const [lastSaved, setLastSaved] = useState(note.updated_at);
 
+  const [imageAlignment, setImageAlignment] = useState("left");
+
   const textareaRef = useRef(null);
+  const selectionRef = useRef(0);
+  const contentRef = useRef(content);
+  contentRef.current = content;
 
   const onSaveRef = useRef(onSave);
 
@@ -28,6 +34,40 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
 
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+
+  const handleInsertImage = useCallback((image, alignment = imageAlignment) => {
+    const ta = textareaRef.current;
+    const cursorPos = ta ? ta.selectionStart : selectionRef.current;
+    const altText = image.original_filename.replace(/[\]\\]/g, "\\$&");
+    const markdownImg = `![${altText}](${getImageUrl(image.id)} "align:${alignment}")`;
+    const insertionPoint = Math.min(cursorPos, contentRef.current.length);
+    const newContent =
+      contentRef.current.substring(0, insertionPoint) +
+      markdownImg +
+      contentRef.current.substring(insertionPoint);
+    contentRef.current = newContent;
+    selectionRef.current = insertionPoint + markdownImg.length;
+    setContent(newContent);
+    setMode("edit");
+
+    setTimeout(() => {
+      const newPos = insertionPoint + markdownImg.length;
+      const editor = textareaRef.current;
+      if (editor) {
+        editor.setSelectionRange(newPos, newPos);
+        editor.focus();
+      }
+      selectionRef.current = newPos;
+    }, 100);
+  }, [getImageUrl, imageAlignment]);
+
+  const handleUpload = useCallback(async (noteId, file) => {
+    return uploadImage(noteId, file);
+  }, [uploadImage]);
+
+  const handleImageDelete = useCallback(async (imageId) => {
+    return deleteImage(imageId);
+  }, [deleteImage]);
 
   useEffect(() => {
     setTitle(note.title);
@@ -261,6 +301,18 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
 
           <AIGenerateDialog context={content} onInsert={handleInsertAI} />
 
+          <ImageUploader
+            noteId={note.id}
+            onUpload={handleUpload}
+            onImageDelete={handleImageDelete}
+            images={images}
+            disabled={!note.id}
+            onImageInsert={handleInsertImage}
+            onImagesChange={onImagesChange}
+            alignment={imageAlignment}
+            onAlignmentChange={setImageAlignment}
+          />
+
           <div className="position-relative">
             <Button
               variant="ghost"
@@ -299,8 +351,8 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
           <Button
             variant="ghost"
             size="icon"
-            onClick={handleInsertChecklistItem}
             className="control-height-sm control-width-sm"
+            onClick={handleInsertChecklistItem}
             title="Inserir item de checklist"
           >
             <ListTodo className="icon-xs" />
@@ -340,13 +392,14 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
 
       <hr className="my-2 border-secondary-subtle" />
 
-      <div className="flex-grow-1 overflow-hidden position-relative">
+      <div className="flex-grow-1 overflow-hidden position-relative min-h-0">
         {mode === "edit" ? (
           <>
             <textarea
               ref={textareaRef}
               value={content}
               onChange={(e) => setContent(e.target.value)}
+              onSelect={(e) => { selectionRef.current = e.currentTarget.selectionStart; }}
               onKeyDown={handleKeyDown}
               className="w-100 h-100 resize-none border-0 p-4 p-sm-4 markdown-editor bg-transparent small"
               placeholder="Escreva em Markdown... Use [[Título da Nota]] para criar links."
@@ -367,6 +420,8 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes }
               content={content}
               onLinkClick={onLinkClick}
               onContentChange={handleContentChange}
+              images={images}
+              getImageBase64Src={getImageBase64Src}
             />
           </div>
         )}

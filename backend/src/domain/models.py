@@ -46,6 +46,21 @@ class Note(NoteBase, table=True):
     id: str | None = Field(default_factory=generate_uuid, primary_key=True)
     user_id: str = Field(foreign_key="user.id", index=True)
     folder: Folder | None = Relationship(back_populates="notes")
+    images: list["NoteImage"] = Relationship(back_populates="note")
+
+
+class NoteImage(SQLModel, table=True):
+    """Image associated with a note."""
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    note_id: str = Field(foreign_key="note.id", index=True)
+    filename: str = Field(index=True)
+    original_filename: str
+    content_type: str
+    size: int
+    data: str = Field(default="", nullable=False)  # Base64 encoded image data
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+    note: Note | None = Relationship(back_populates="images")
 
 
 class CollectionBase(SQLModel):
@@ -84,3 +99,16 @@ class NoteTemplateBase(SQLModel):
 class NoteTemplate(NoteTemplateBase, table=True):
     id: str | None = Field(default_factory=generate_uuid, primary_key=True)
     user_id: str = Field(foreign_key="user.id", index=True)
+
+
+# Allowed image MIME types for upload
+ALLOWED_IMAGE_MIME_TYPES = {
+    "image/jpeg",
+    "image/png",
+    "image/gif",
+    "image/webp",
+    "image/svg+xml",
+}
+
+# Maximum file size per image: 10MB
+MAX_IMAGE_SIZE = 10 * 1024 * 1024
