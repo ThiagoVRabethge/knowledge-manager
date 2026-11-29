@@ -36,12 +36,17 @@ export default function HomePage() {
     notes,
     searchNotes,
     getNote,
+    refreshNote,
     createNote,
     updateNote,
     deleteNote,
     getLinks,
     getBacklinks,
     refreshNotes,
+    uploadImage,
+    deleteImage,
+    getImageUrl,
+    getImageBase64Src,
   } = useNotes();
   const {
     collections,
@@ -240,6 +245,14 @@ export default function HomePage() {
     });
   }, [createNote, addNoteToFolder, runAction]);
 
+  const handleImagesChange = useCallback(async () => {
+    if (currentNote) {
+      const requestId = selectionRequest.current;
+      const refreshedNote = await refreshNote(currentNote.id);
+      if (requestId === selectionRequest.current) setCurrentNote(refreshedNote);
+    }
+  }, [currentNote, refreshNote]);
+
   const allNotes = useMemo(() => notes, [notes]);
 
   if (authLoading) {
@@ -347,11 +360,18 @@ export default function HomePage() {
           <section className="workspace-center">
             {currentNote ? (
               <NoteEditor
+                key={currentNote.id}
                 note={currentNote}
                 onSave={handleSaveNote}
                 onLinkClick={handleNavigateByTitle}
                 onCreateNote={handleCreateNoteFromWiki}
                 allNotes={allNotes}
+                uploadImage={uploadImage}
+                deleteImage={deleteImage}
+                getImageUrl={getImageUrl}
+                getImageBase64Src={getImageBase64Src}
+                images={currentNote.images || []}
+                onImagesChange={handleImagesChange}
               />
             ) : currentCollection ? (
               <CollectionItemsPanel

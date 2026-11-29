@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -39,9 +39,11 @@ function parseChecklistBlocks(content) {
 
       const normalLines = [];
 
-      while (i < lines.length && !lines[i].match(/^(\s*)-\s\[([ x])\]\s*(.*)$/)) {
+      while (
+        i < lines.length &&
+        !lines[i].match(/^(\s*)-\s\[([ x])\]\s*(.*)$/)
+      ) {
         normalLines.push(lines[i]);
-
         i++;
       }
 
@@ -52,8 +54,72 @@ function parseChecklistBlocks(content) {
   return blocks;
 }
 
-export function NoteViewer({ content, onLinkClick, onContentChange }) {
-  const blocks = parseChecklistBlocks(content);
+export function NoteViewer({
+  content,
+  onLinkClick,
+  onContentChange,
+  images = [],
+  getImageBase64Src,
+}) {
+  const blocks = useMemo(() => parseChecklistBlocks(content), [content]);
+  const imageIds = useMemo(
+    () => new Set(images.map((image) => image.id)),
+    [images]
+  );
+
+  const [imageSources, setImageSources] = useState({});
+  const [imageLoadErrors, setImageLoadErrors] = useState({});
+
+  useEffect(() => {
+    if (!getImageBase64Src) return undefined;
+
+    const referencedIds = new Set();
+    const imageMarkdown = /\/notes\/images\/([^/?#\s)]+)\/file(?:[?#][^\s)]*)?/g;
+    let match;
+    while ((match = imageMarkdown.exec(content)) !== null) {
+      const imageId = match[1];
+      if (imageId && imageIds.has(imageId)) referencedIds.add(imageId);
+    }
+
+    const missingIds = [...referencedIds].filter(
+      (imageId) => !imageSources[imageId] && !imageLoadErrors[imageId]
+    );
+    if (missingIds.length === 0) return undefined;
+
+    let cancelled = false;
+    Promise.all(
+      missingIds.map(async (imageId) => {
+        try {
+          return { imageId, source: await getImageBase64Src(imageId) };
+        } catch (error) {
+          console.error(`Failed to load image ${imageId}:`, error);
+          return { imageId, error: true };
+        }
+      })
+    ).then((results) => {
+      if (cancelled) return;
+      setImageSources((current) => ({
+        ...current,
+        ...Object.fromEntries(
+          results
+            .filter((result) => result.source)
+            .map(({ imageId, source }) => [imageId, source])
+        ),
+      }));
+      setImageLoadErrors((current) => ({
+        ...current,
+        ...Object.fromEntries(
+          results
+            .filter((result) => result.error)
+            .map(({ imageId }) => [imageId, true])
+        ),
+      }));
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [content, getImageBase64Src, imageIds, imageLoadErrors, imageSources]);
 
   const handleToggle = useCallback(
     (item) => {
@@ -75,6 +141,80 @@ export function NoteViewer({ content, onLinkClick, onContentChange }) {
   const convertWikiLinks = (text) =>
     text.replace(/\[\[((?:[^\]]|\](?!\]))+)\]\]/g, (_match, title) => `[${title}](#wiki-${encodeURIComponent(title)})`);
 
+  const markdownComponents = useMemo(() => ({
+    a: ({ href, children }) => {
+      if (typeof href === "string" && href.startsWith("#wiki-")) {
+        const title = decodeURIComponent(href.replace("#wiki-", ""));
+        return (
+          <button
+            type="button"
+            onClick={() => onLinkClick?.(title)}
+            className="d-inline text-primary text-decoration-underline text-underline-offset hover-text-body fw-medium cursor-pointer bg-transparent border-0 p-0"
+          >
+            {children}
+          </button>
+        );
+      }
+
+      return (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary text-decoration-underline text-underline-offset"
+        >
+          {children}
+        </a>
+      );
+    },
+    img: ({ src, alt, title, ...rest }) => {
+      if (!src) return <img src={src} alt={alt} {...rest} />;
+
+      const imageId = src.match(
+        /\/notes\/images\/([^/?#]+)\/file(?:[?#].*)?$/
+      )?.[1];
+
+      if (imageId) {
+        if (!imageIds.has(imageId)) {
+          return <span role="alert">Imagem não encontrada.</span>;
+        }
+
+        if (imageSources[imageId]) {
+          const alignment = title?.match(/^align:(left|center|right)$/)?.[1];
+          const style = alignment
+            ? {
+                ...rest.style,
+                display: "block",
+                maxWidth: "100%",
+                height: "auto",
+                marginLeft: alignment === "right" || alignment === "center" ? "auto" : 0,
+                marginRight: alignment === "left" || alignment === "center" ? "auto" : 0,
+              }
+            : rest.style;
+          return (
+            <img
+              src={imageSources[imageId]}
+              alt={alt}
+              title={title}
+              {...rest}
+              style={style}
+            />
+          );
+        }
+
+        return (
+          <span role={imageLoadErrors[imageId] ? "alert" : undefined}>
+            {imageLoadErrors[imageId]
+              ? "Não foi possível carregar a imagem."
+              : "Carregando imagem..."}
+          </span>
+        );
+      }
+
+      return <img src={src} alt={alt} title={title} {...rest} />;
+    },
+  }), [imageIds, imageLoadErrors, imageSources, onLinkClick]);
+
   return (
     <div className="markdown-preview">
       {blocks.map((block, idx) => {
@@ -85,31 +225,7 @@ export function NoteViewer({ content, onLinkClick, onContentChange }) {
             <ReactMarkdown
               key={idx}
               remarkPlugins={[remarkGfm]}
-              components={{
-                a: ({ href, children }) => {
-                  if (typeof href === "string" && href.startsWith("#wiki-")) {
-                    const title = decodeURIComponent(href.replace("#wiki-", ""));
-                    return (
-                      <button
-                        onClick={() => onLinkClick?.(title)}
-                        className="d-inline text-primary text-decoration-underline text-underline-offset hover-text-body fw-medium cursor-pointer bg-transparent border-0 p-0"
-                      >
-                        {children}
-                      </button>
-                    );
-                  }
-                  return (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary text-decoration-underline text-underline-offset"
-                    >
-                      {children}
-                    </a>
-                  );
-                },
-              }}
+              components={markdownComponents}
             >
               {processedContent}
             </ReactMarkdown>
