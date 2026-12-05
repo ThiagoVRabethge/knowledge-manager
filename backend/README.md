@@ -52,3 +52,16 @@ renomear e `DELETE /workspaces/{id}` para excluir um espaço de trabalho. A excl
 remove permanentemente seus dados e não é permitida para o último espaço do usuário.
 Requisições de conteúdo selecionam o espaço com o cabeçalho `X-Workspace-ID`; sem ele,
 a API usa o espaço mais antigo do usuário.
+
+## Chats com IA
+
+Configure `GEMINI_API_KEY` (e, opcionalmente, `GEMINI_MODEL`) para habilitar o assistente.
+`GET /ai/chats` lista as conversas do espaço selecionado; `POST /ai/chats` cria uma
+conversa; `GET /ai/chats/{id}` carrega suas mensagens; `POST /ai/chats/{id}/messages`
+recebe `{ "content": "..." }`; e `DELETE /ai/chats/{id}` remove a conversa.
+
+Conversas e mensagens pertencem ao usuário e ao workspace definidos pela autenticação e
+pelo cabeçalho `X-Workspace-ID`. Ao responder, o assistente recebe a estrutura de pastas
+e títulos das notas desse workspace, além do conteúdo das notas mais relevantes e do
+histórico recente da conversa. Uma falha do provedor é retornada como erro e não grava
+uma mensagem sem resposta.

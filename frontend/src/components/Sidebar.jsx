@@ -3,6 +3,7 @@ import {
   Bookmark,
   FilePlus2,
   FolderPlus,
+  MessageSquareText,
   Plus,
   Search,
   Settings2,
@@ -31,10 +32,15 @@ export function Sidebar({
   onDeleteWorkspace,
   selectedNoteId,
   selectedCollectionId,
+  chats,
+  selectedChatId,
   expandedIds,
   onToggleExpand,
   onSelectNote,
   onSelectCollection,
+  onSelectChat,
+  onCreateChat,
+  onDeleteChat,
   onCreateFolder,
   onCreateNote,
   onCreateCollection,
@@ -89,6 +95,11 @@ export function Sidebar({
     onSelectCollection(collectionId);
     onMobileClose();
   }, [onSelectCollection, onMobileClose]);
+
+  const selectChat = useCallback((chatId) => {
+    onSelectChat(chatId);
+    onMobileClose();
+  }, [onSelectChat, onMobileClose]);
 
   const unfiledNotes = notes.filter((note) => !note.folder_id);
   const showingSearch = search.trim().length >= 2;
@@ -243,6 +254,47 @@ export function Sidebar({
           </section>
         ) : (
           <>
+            <section className="sidebar-section">
+              <div className="sidebar-section-title">
+                <span>Chats com IA</span>
+                <button
+                  type="button"
+                  className="icon-button sidebar-section-add"
+                  title="Criar chat"
+                  aria-label="Criar chat com IA"
+                  onClick={onCreateChat}
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+              {chats.map((chat) => (
+                <div className="sidebar-note-row" key={chat.id}>
+                  <button
+                    type="button"
+                    className={cn(
+                      "sidebar-item",
+                      selectedChatId === chat.id && "is-selected"
+                    )}
+                    onClick={() => selectChat(chat.id)}
+                  >
+                    <MessageSquareText size={15} />
+                    <span className="sidebar-item-label">{chat.title}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button sidebar-delete"
+                    aria-label={`Excluir conversa ${chat.title}`}
+                    title="Excluir conversa"
+                    onClick={() => onDeleteChat(chat.id)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))}
+              {chats.length === 0 && (
+                <p className="sidebar-empty">Suas conversas deste espaço aparecerão aqui.</p>
+              )}
+            </section>
             <section className="sidebar-section">
               <div className="sidebar-section-title">
                 <span>Pastas</span>

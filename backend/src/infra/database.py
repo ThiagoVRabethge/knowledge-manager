@@ -7,6 +7,8 @@ from sqlalchemy.orm import with_loader_criteria
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from src.domain.models import (
+    AIChat,
+    AIChatMessage,
     Collection,
     CollectionItem,
     Folder,
@@ -20,6 +22,8 @@ from src.infra.settings import settings
 is_sqlite = settings.database_url.startswith("sqlite")
 
 WORKSPACE_SCOPED_MODELS = (
+    AIChat,
+    AIChatMessage,
     Folder,
     Note,
     NoteImage,
@@ -125,6 +129,7 @@ def assign_workspace_to_new_records(session, flush_context, instances) -> None:
         record.workspace_id = target_workspace_id
 
     related_fields = (
+        (AIChatMessage, "chat_id", AIChat),
         (Folder, "parent_id", Folder),
         (Note, "folder_id", Folder),
         (NoteImage, "note_id", Note),

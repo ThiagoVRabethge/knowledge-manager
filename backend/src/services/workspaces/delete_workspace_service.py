@@ -3,6 +3,8 @@ from sqlalchemy import delete, func, update
 from sqlmodel import Session, select
 
 from src.domain.models import (
+    AIChat,
+    AIChatMessage,
     Collection,
     CollectionItem,
     Folder,
@@ -34,6 +36,10 @@ def delete_workspace_service(session: Session, workspace_id: str, user_id: str) 
             detail="Não é possível excluir o último espaço de trabalho",
         )
 
+    session.exec(
+        delete(AIChatMessage).where(AIChatMessage.workspace_id == workspace.id)
+    )
+    session.exec(delete(AIChat).where(AIChat.workspace_id == workspace.id))
     session.exec(delete(NoteImage).where(NoteImage.workspace_id == workspace.id))
     session.exec(
         delete(CollectionItem).where(CollectionItem.workspace_id == workspace.id)
