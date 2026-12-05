@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { CollectionItemsPanel } from "@/components/CollectionItemsPanel";
+import { AIChatPanel } from "@/components/AIChatPanel";
 import { CreateFolderDialog } from "@/components/CreateFolderDialog";
 import { CreateNoteDialog } from "@/components/CreateNoteDialog";
 import { GithubSyncButton } from "@/components/GithubSyncButton";
@@ -20,6 +21,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { Button } from "@/components/Button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCollections } from "@/hooks/useCollections";
+import { useAIChats } from "@/hooks/useAIChats";
 import { useFolders } from "@/hooks/useFolders";
 import { useNotes } from "@/hooks/useNotes";
 
@@ -42,6 +44,7 @@ export default function HomePage() {
     deleteFolder,
     addNoteToFolder,
     removeNoteFromFolder,
+    refresh: refreshFolderTree,
   } = useFolders();
   const {
     notes,
@@ -67,9 +70,20 @@ export default function HomePage() {
     createItem,
     deleteItem,
   } = useCollections();
+  const {
+    chats,
+    loadError: chatLoadError,
+    createChat: createAIChat,
+    getChat,
+    sendMessage,
+    saveMessageAsNote,
+    deleteChat,
+  } = useAIChats(activeWorkspace?.id);
 
   const [selectedNoteId, setSelectedNoteId] = useState();
   const [currentNote, setCurrentNote] = useState(null);
+  const [selectedChatId, setSelectedChatId] = useState();
+  const [currentChat, setCurrentChat] = useState(null);
   const [links, setLinks] = useState({ links: [], backlinks: [] });
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [mobileConnectionsOpen, setMobileConnectionsOpen] = useState(false);
@@ -79,6 +93,13 @@ export default function HomePage() {
   const [currentCollection, setCurrentCollection] = useState(null);
   const [notice, setNotice] = useState("");
   const selectionRequest = useRef(0);
+  const activeWorkspaceId = activeWorkspace?.id;
+  const activeWorkspaceIdRef = useRef(activeWorkspaceId);
+  activeWorkspaceIdRef.current = activeWorkspaceId;
+
+  useEffect(() => {
+    if (chatLoadError) setNotice(chatLoadError);
+  }, [chatLoadError]);
 
   const runAction = useCallback(async (action) => {
     setNotice("");
@@ -103,6 +124,8 @@ export default function HomePage() {
     selectionRequest.current += 1;
     setSelectedNoteId(undefined);
     setCurrentNote(null);
+    setSelectedChatId(undefined);
+    setCurrentChat(null);
     setSelectedCollectionId(undefined);
     setCurrentCollection(null);
     setLinks({ links: [], backlinks: [] });
@@ -117,6 +140,8 @@ export default function HomePage() {
   const handleSelectNote = useCallback(async (noteId) => {
     const requestId = ++selectionRequest.current;
     setSelectedNoteId(noteId);
+    setSelectedChatId(undefined);
+    setCurrentChat(null);
     setSelectedCollectionId(undefined);
     setCurrentCollection(null);
     setCurrentNote(null);
@@ -180,6 +205,46 @@ export default function HomePage() {
     });
   }, [createNote, addNoteToFolder, clearSelection, runAction]);
 
+  const handleSaveAIAnswerAsNote = useCallback(async (messageId, data) => {
+    const chatId = selectedChatId;
+    if (!chatId) return false;
+    const workspaceId = activeWorkspaceId;
+    const requestId = selectionRequest.current;
+    const note = await runAction(async () => {
+      if (
+        activeWorkspaceIdRef.current !== workspaceId ||
+        selectionRequest.current !== requestId
+      ) {
+        return false;
+      }
+      return saveMessageAsNote(chatId, messageId, data);
+    });
+    if (
+      !note ||
+      activeWorkspaceIdRef.current !== workspaceId ||
+      selectionRequest.current !== requestId
+    ) {
+      return false;
+    }
+
+    try {
+      await Promise.all([refreshNotes(), refreshFolderTree()]);
+      setNotice(`Nota "${note.title}" criada.`);
+    } catch (error) {
+      setNotice(
+        `Nota criada, mas a navegação não foi atualizada: ${error.message}`
+      );
+    }
+    return note;
+  }, [
+    activeWorkspaceId,
+    selectedChatId,
+    saveMessageAsNote,
+    refreshNotes,
+    refreshFolderTree,
+    runAction,
+  ]);
+
   const handleDeleteNote = useCallback(async (id) => {
     return runAction(async () => {
       await deleteNote(id);
@@ -212,6 +277,8 @@ export default function HomePage() {
     setSelectedCollectionId(collectionId);
     setSelectedNoteId(undefined);
     setCurrentNote(null);
+    setSelectedChatId(undefined);
+    setCurrentChat(null);
     setCurrentCollection(null);
     setLinks({ links: [], backlinks: [] });
     setMobileSidebarOpen(false);
@@ -221,6 +288,70 @@ export default function HomePage() {
       if (requestId === selectionRequest.current) setCurrentCollection(collection);
     });
   }, [getCollection, runAction]);
+
+  const handleSelectChat = useCallback(async (chatId) => {
+    const requestId = ++selectionRequest.current;
+    setSelectedChatId(chatId);
+    setSelectedNoteId(undefined);
+    setCurrentNote(null);
+    setSelectedCollectionId(undefined);
+    setCurrentCollection(null);
+    setCurrentChat(null);
+    setLinks({ links: [], backlinks: [] });
+    setMobileSidebarOpen(false);
+
+    return runAction(async () => {
+      const chat = await getChat(chatId);
+      if (requestId === selectionRequest.current) setCurrentChat(chat);
+      return chat;
+    });
+  }, [getChat, runAction]);
+
+  const handleCreateChat = useCallback(async () => {
+    const workspaceId = activeWorkspaceId;
+    const requestId = selectionRequest.current;
+    return runAction(async () => {
+      const chat = await createAIChat();
+      if (
+        activeWorkspaceIdRef.current !== workspaceId ||
+        selectionRequest.current !== requestId
+      ) {
+        return false;
+      }
+      clearSelection();
+      setSelectedChatId(chat.id);
+      setCurrentChat(chat);
+      setMobileSidebarOpen(false);
+      return chat;
+    });
+  }, [activeWorkspaceId, createAIChat, clearSelection, runAction]);
+
+  const handleSendChatMessage = useCallback(async (content) => {
+    if (!selectedChatId) return false;
+    const chatId = selectedChatId;
+    const workspaceId = activeWorkspaceId;
+    const requestId = selectionRequest.current;
+    return runAction(async () => {
+      const updated = await sendMessage(chatId, content);
+      if (
+        activeWorkspaceIdRef.current !== workspaceId ||
+        selectionRequest.current !== requestId ||
+        selectedChatId !== chatId
+      ) {
+        return false;
+      }
+      setCurrentChat(updated);
+      return updated;
+    });
+  }, [activeWorkspaceId, selectedChatId, sendMessage, runAction]);
+
+  const handleDeleteChat = useCallback(async (chatId) => {
+    return runAction(async () => {
+      await deleteChat(chatId);
+      if (selectedChatId === chatId) clearSelection();
+      return true;
+    });
+  }, [deleteChat, selectedChatId, clearSelection, runAction]);
 
   const handleCreateCollection = useCallback((name) => {
     return runAction(() => createCollection(name));
@@ -310,10 +441,15 @@ export default function HomePage() {
         onDeleteWorkspace={deleteWorkspace}
         selectedNoteId={selectedNoteId}
         selectedCollectionId={selectedCollectionId}
+        chats={chats}
+        selectedChatId={selectedChatId}
         expandedIds={expandedIds}
         onToggleExpand={toggleFolder}
         onSelectNote={handleSelectNote}
         onSelectCollection={handleSelectCollection}
+        onSelectChat={handleSelectChat}
+        onCreateChat={handleCreateChat}
+        onDeleteChat={handleDeleteChat}
         onCreateFolder={handleCreateFolder}
         onCreateNote={handleCreateNote}
         onCreateCollection={handleCreateCollection}
@@ -343,6 +479,8 @@ export default function HomePage() {
                   ? "Editor de notas"
                   : currentCollection
                     ? "Coleções"
+                    : currentChat || selectedChatId
+                      ? "Chat com IA"
                     : activeWorkspace?.name || "Seu espaço de trabalho"}
               </h1>
             </div>
@@ -398,7 +536,22 @@ export default function HomePage() {
 
         <div className="workspace-content">
           <section className="workspace-center">
-            {currentNote ? (
+            {currentChat ? (
+              <AIChatPanel
+                key={currentChat.id}
+                chat={currentChat}
+                folders={tree}
+                notes={notes}
+                onSend={handleSendChatMessage}
+                onSaveAsNote={handleSaveAIAnswerAsNote}
+              />
+            ) : selectedChatId ? (
+              <AIChatPanel
+                chat={null}
+                loadingChat
+                onSend={handleSendChatMessage}
+              />
+            ) : currentNote ? (
               <NoteEditor
                 key={currentNote.id}
                 note={currentNote}

@@ -2,6 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Optional
 
+from sqlalchemy import JSON
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -113,6 +114,26 @@ class NoteTemplate(NoteTemplateBase, table=True):
     id: str | None = Field(default_factory=generate_uuid, primary_key=True)
     user_id: str = Field(foreign_key="user.id", index=True)
     workspace_id: str = Field(foreign_key="workspace.id", index=True)
+
+
+class AIChat(SQLModel, table=True):
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    title: str = Field(default="Nova conversa")
+    user_id: str = Field(foreign_key="user.id", index=True)
+    workspace_id: str = Field(foreign_key="workspace.id", index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class AIChatMessage(SQLModel, table=True):
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    chat_id: str = Field(foreign_key="aichat.id", index=True)
+    user_id: str = Field(foreign_key="user.id", index=True)
+    workspace_id: str = Field(foreign_key="workspace.id", index=True)
+    role: str
+    content: str
+    actions: list[dict] = Field(default_factory=list, sa_type=JSON)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # Allowed image MIME types for upload

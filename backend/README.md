@@ -52,3 +52,25 @@ renomear e `DELETE /workspaces/{id}` para excluir um espaço de trabalho. A excl
 remove permanentemente seus dados e não é permitida para o último espaço do usuário.
 Requisições de conteúdo selecionam o espaço com o cabeçalho `X-Workspace-ID`; sem ele,
 a API usa o espaço mais antigo do usuário.
+
+## Chats com IA
+
+Configure `GEMINI_API_KEY` (e, opcionalmente, `GEMINI_MODEL`) para habilitar o assistente.
+`GET /ai/chats` lista as conversas do espaço selecionado; `POST /ai/chats` cria uma
+conversa; `GET /ai/chats/{id}` carrega suas mensagens; `POST /ai/chats/{id}/messages`
+recebe `{ "content": "..." }`; e `DELETE /ai/chats/{id}` remove a conversa.
+
+Conversas e mensagens pertencem ao usuário e ao workspace definidos pela autenticação e
+pelo cabeçalho `X-Workspace-ID`. Ao responder, o assistente recebe a estrutura de pastas
+e títulos das notas desse workspace, além do conteúdo das notas mais relevantes e do
+histórico recente da conversa. Uma falha do provedor é retornada como erro e não grava
+uma mensagem sem resposta.
+
+As respostas são apenas texto: o modelo não executa nem propõe alterações no workspace.
+Na interface, o usuário pode escolher “Salvar como nota” abaixo de uma resposta, editar
+o título, selecionar uma pasta ou a raiz do espaço e confirmar a criação. A nota é salva
+com o Markdown da resposta. O endpoint
+`POST /ai/chats/{chat_id}/messages/{message_id}/save-as-note` também aceita um caminho
+relativo à raiz em `new_path`; os segmentos existentes são reutilizados e os ausentes
+são criados. IDs em `backlink_note_ids` recebem a referência `[[título da nova nota]]`.
+A criação das pastas, da nota e dos backlinks acontece em uma única transação.

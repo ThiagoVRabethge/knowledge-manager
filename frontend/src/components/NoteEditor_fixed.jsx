@@ -1,7 +1,6 @@
 import { Button } from "@/components/Button";
 import { Clock, Eye, ListTodo, Pencil, Save, Image, ChevronDown, ChevronUp } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AIGenerateDialog } from "./AIGenerateDialog";
 import { NoteViewer } from "./NoteViewer";
 import { WikiAutocomplete } from "./WikiAutocomplete";
 import { useTemplates } from "@/hooks/useTemplates";
@@ -86,37 +85,6 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes, 
       setSaving(false);
     }
   }, [note.id, title, content, note.title, note.content, onSave]);
-
-  const handleInsertAI = useCallback(
-    (text) => {
-      const ta = textareaRef.current;
-
-      if (!ta) {
-        setContent((prev) => prev + "\n\n" + text);
-
-        return;
-      }
-
-      const start = ta.selectionStart;
-
-      const before = content.substring(0, start);
-
-      const after = content.substring(start);
-
-      const newContent = before + "\n\n" + text + after;
-
-      setContent(newContent);
-
-      setTimeout(() => {
-        const newPos = start + text.length + 2;
-
-        ta.setSelectionRange(newPos, newPos);
-
-        ta.focus();
-      }, 0);
-    },
-    [content]
-  );
 
   const handleInsertChecklistItem = useCallback(() => {
     const ta = textareaRef.current;
@@ -261,8 +229,6 @@ export function NoteEditor({ note, onSave, onLinkClick, onCreateNote, allNotes, 
                 ? "Falha ao salvar"
                 : `Salvo ${formatDate(lastSaved)}`}
           </div>
-
-          <AIGenerateDialog context={content} onInsert={handleInsertAI} />
 
           <div className="position-relative">
             <Button
