@@ -12,6 +12,7 @@ Gerenciador de conhecimento minimalista em Markdown, inspirado no design da Appl
 
 - ✅ Criar, editar e excluir notas em Markdown
 - ✅ Criar pastas aninhadas para organizar notas
+- ✅ Criar espaços de trabalho independentes para separar notas, pastas, coleções e templates
 - ✅ Wiki-links com sintaxe `[[Título da Nota]]`
 - ✅ Backlinks automáticos (quem referencia esta nota)
 - ✅ Busca full-text em tempo real
@@ -75,6 +76,7 @@ O frontend estará disponível em `http://localhost:5173`.
 
 ## Uso
 
+- Crie um espaço de trabalho pelo botão `+` ao lado do seletor; cada espaço mantém seus próprios dados
 - Crie pastas e notas pelo menu lateral
 - Use `[[Título da Nota]]` para criar links entre notas
 - Alterne entre edição e visualização com os botões no topo
