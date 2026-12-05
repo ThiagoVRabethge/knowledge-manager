@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FilePlus2,
   FileText,
@@ -24,7 +24,18 @@ import { useFolders } from "@/hooks/useFolders";
 import { useNotes } from "@/hooks/useNotes";
 
 export default function HomePage() {
-  const { user, logout, loading: authLoading } = useAuth();
+  const {
+    user,
+    logout,
+    workspaces,
+    activeWorkspace,
+    selectWorkspace,
+    createWorkspace,
+    updateWorkspace,
+    deleteWorkspace,
+    workspaceError,
+    loading: authLoading,
+  } = useAuth();
   const {
     tree,
     createFolder,
@@ -96,6 +107,12 @@ export default function HomePage() {
     setCurrentCollection(null);
     setLinks({ links: [], backlinks: [] });
   }, []);
+
+  useEffect(() => {
+    clearSelection();
+    setExpandedIds(new Set());
+    setShowConnections(false);
+  }, [activeWorkspace?.id, clearSelection]);
 
   const handleSelectNote = useCallback(async (noteId) => {
     const requestId = ++selectionRequest.current;
@@ -265,13 +282,32 @@ export default function HomePage() {
   }
 
   if (!user) return <LoginScreen />;
+  if (!activeWorkspace) {
+    return (
+      <main className="app-loading-screen" role="alert">
+        <span>
+          {workspaceError || "Não foi possível carregar os espaços de trabalho."}
+        </span>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Tentar novamente
+        </Button>
+      </main>
+    );
+  }
 
   return (
     <div className="knowledge-app">
       <Sidebar
+        key={activeWorkspace?.id}
         tree={tree}
         notes={notes}
         collections={collections}
+        workspaces={workspaces}
+        activeWorkspace={activeWorkspace}
+        onSelectWorkspace={selectWorkspace}
+        onCreateWorkspace={createWorkspace}
+        onRenameWorkspace={updateWorkspace}
+        onDeleteWorkspace={deleteWorkspace}
         selectedNoteId={selectedNoteId}
         selectedCollectionId={selectedCollectionId}
         expandedIds={expandedIds}
@@ -303,7 +339,11 @@ export default function HomePage() {
             <div className="min-width-0">
               <span className="workspace-eyebrow">SAPIEN</span>
               <h1 className="workspace-title">
-                {currentNote ? "Editor de notas" : currentCollection ? "Coleções" : "Seu espaço"}
+                {currentNote
+                  ? "Editor de notas"
+                  : currentCollection
+                    ? "Coleções"
+                    : activeWorkspace?.name || "Seu espaço de trabalho"}
               </h1>
             </div>
           </div>

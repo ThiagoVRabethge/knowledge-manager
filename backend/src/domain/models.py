@@ -17,6 +17,13 @@ class User(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+class Workspace(SQLModel, table=True):
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    name: str = Field(index=True)
+    user_id: str = Field(foreign_key="user.id", index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 class FolderBase(SQLModel):
     name: str = Field(index=True)
     parent_id: str | None = Field(default=None, foreign_key="folder.id", index=True)
@@ -27,6 +34,7 @@ class FolderBase(SQLModel):
 class Folder(FolderBase, table=True):
     id: str | None = Field(default_factory=generate_uuid, primary_key=True)
     user_id: str = Field(foreign_key="user.id", index=True)
+    workspace_id: str = Field(foreign_key="workspace.id", index=True)
     notes: list["Note"] = Relationship(back_populates="folder")
     parent: Optional["Folder"] = Relationship(
         back_populates="children", sa_relationship_kwargs={"remote_side": "Folder.id"}
@@ -45,14 +53,17 @@ class NoteBase(SQLModel):
 class Note(NoteBase, table=True):
     id: str | None = Field(default_factory=generate_uuid, primary_key=True)
     user_id: str = Field(foreign_key="user.id", index=True)
+    workspace_id: str = Field(foreign_key="workspace.id", index=True)
     folder: Folder | None = Relationship(back_populates="notes")
     images: list["NoteImage"] = Relationship(back_populates="note")
 
 
 class NoteImage(SQLModel, table=True):
     """Image associated with a note."""
+
     id: str | None = Field(default_factory=generate_uuid, primary_key=True)
     note_id: str = Field(foreign_key="note.id", index=True)
+    workspace_id: str = Field(foreign_key="workspace.id", index=True)
     filename: str = Field(index=True)
     original_filename: str
     content_type: str
@@ -72,6 +83,7 @@ class CollectionBase(SQLModel):
 class Collection(CollectionBase, table=True):
     id: str | None = Field(default_factory=generate_uuid, primary_key=True)
     user_id: str = Field(foreign_key="user.id", index=True)
+    workspace_id: str = Field(foreign_key="workspace.id", index=True)
     items: list["CollectionItem"] = Relationship(back_populates="collection")
 
 
@@ -86,6 +98,7 @@ class CollectionItemBase(SQLModel):
 class CollectionItem(CollectionItemBase, table=True):
     id: str | None = Field(default_factory=generate_uuid, primary_key=True)
     collection_id: str = Field(foreign_key="collection.id", index=True)
+    workspace_id: str = Field(foreign_key="workspace.id", index=True)
     collection: Collection | None = Relationship(back_populates="items")
 
 
@@ -99,6 +112,7 @@ class NoteTemplateBase(SQLModel):
 class NoteTemplate(NoteTemplateBase, table=True):
     id: str | None = Field(default_factory=generate_uuid, primary_key=True)
     user_id: str = Field(foreign_key="user.id", index=True)
+    workspace_id: str = Field(foreign_key="workspace.id", index=True)
 
 
 # Allowed image MIME types for upload

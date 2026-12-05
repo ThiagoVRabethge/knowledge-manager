@@ -45,3 +45,10 @@ restrições e índices dos modelos para SQLite e PostgreSQL.
 A autenticação de usuários é feita pelo OAuth do GitHub (`POST /auth/github`); não há
 registro ou login por senha. Configure `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET`
 para habilitar a troca do código OAuth.
+
+`GET /workspaces` lista os espaços de trabalho e cria `Meu espaço de trabalho` para
+contas sem nenhum. Use `POST /workspaces` para criar, `PATCH /workspaces/{id}` para
+renomear e `DELETE /workspaces/{id}` para excluir um espaço de trabalho. A exclusão
+remove permanentemente seus dados e não é permitida para o último espaço do usuário.
+Requisições de conteúdo selecionam o espaço com o cabeçalho `X-Workspace-ID`; sem ele,
+a API usa o espaço mais antigo do usuário.

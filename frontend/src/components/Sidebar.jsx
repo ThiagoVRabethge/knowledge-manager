@@ -5,21 +5,30 @@ import {
   FolderPlus,
   Plus,
   Search,
+  Settings2,
   Trash2,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { CreateCollectionDialog } from "./CreateCollectionDialog";
 import { CreateFolderDialog } from "./CreateFolderDialog";
 import { CreateNoteDialog } from "./CreateNoteDialog";
 import { ExportButton } from "./ExportButton";
 import { FolderTreeNode } from "./FolderTree";
+import { ManageWorkspaceDialog } from "./ManageWorkspaceDialog";
 import { TemplatesSection } from "./TemplatesSection";
 
 export function Sidebar({
   tree,
   notes,
   collections,
+  workspaces,
+  activeWorkspace,
+  onSelectWorkspace,
+  onCreateWorkspace,
+  onRenameWorkspace,
+  onDeleteWorkspace,
   selectedNoteId,
   selectedCollectionId,
   expandedIds,
@@ -101,6 +110,59 @@ export function Sidebar({
           <X size={18} />
         </button>
       </header>
+
+      <div className="sidebar-workspace-switcher">
+        <label className="visually-hidden" htmlFor="active-workspace-select">
+          Espaço de trabalho atual
+        </label>
+        <select
+          id="active-workspace-select"
+          className="form-select form-select-sm"
+          value={activeWorkspace?.id || ""}
+          onChange={(event) => {
+            const workspace = workspaces.find(
+              (item) => item.id === event.target.value
+            );
+            if (workspace) onSelectWorkspace(workspace);
+          }}
+          aria-label="Espaço de trabalho atual"
+        >
+          {workspaces.map((workspace) => (
+            <option key={workspace.id} value={workspace.id}>
+              {workspace.name}
+            </option>
+          ))}
+        </select>
+        <ManageWorkspaceDialog
+          workspace={activeWorkspace}
+          canDelete={workspaces.length > 1}
+          onRename={onRenameWorkspace}
+          onDelete={onDeleteWorkspace}
+          trigger={
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Gerenciar espaço de trabalho"
+              title="Gerenciar espaço de trabalho"
+            >
+              <Settings2 size={17} />
+            </button>
+          }
+        />
+        <CreateWorkspaceDialog
+          onCreate={onCreateWorkspace}
+          trigger={
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Criar espaço de trabalho"
+              title="Criar espaço de trabalho"
+            >
+              <Plus size={17} />
+            </button>
+          }
+        />
+      </div>
 
       <div className="sidebar-create-actions">
         <CreateNoteDialog

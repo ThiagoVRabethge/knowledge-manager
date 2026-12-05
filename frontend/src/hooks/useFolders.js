@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { API_URL } from "@/config/apiUrl";
 import { authFetch } from "@/services/authFetch";
 import { getApiErrorMessage } from "@/services/getApiErrorMessage";
@@ -8,33 +8,40 @@ import { addNoteToFolderTree } from "@/lib/addNoteToFolderTree";
 import { removeNoteFromFolderTree } from "@/lib/removeNoteFromFolderTree";
 
 export function useFolders() {
-  const { user } = useAuth();
+  const { user, activeWorkspace } = useAuth();
+  const workspaceId = activeWorkspace?.id;
   const [tree, setTree] = useState([]);
   const [loading, setLoading] = useState(false);
+  const currentWorkspaceId = useRef(workspaceId);
+  currentWorkspaceId.current = workspaceId;
 
   const fetchTree = useCallback(async () => {
     if (!user) return;
+    const requestWorkspaceId = workspaceId;
     setLoading(true);
     try {
       const res = await authFetch(`${API_URL}/folders/tree`);
       if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao carregar pastas"));
       const data = await res.json();
-      setTree(data);
+      if (currentWorkspaceId.current === requestWorkspaceId) setTree(data);
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, workspaceId]);
 
   const createFolder = useCallback(async (name, parentId) => {
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/folders`, {
       method: "POST",
       body: JSON.stringify({ name, parent_id: parentId || null }),
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao criar pasta"));
     const folder = await res.json();
-    setTree((prev) => addFolderToTree(prev, parentId, folder));
+    if (currentWorkspaceId.current === requestWorkspaceId) {
+      setTree((prev) => addFolderToTree(prev, parentId, folder));
+    }
     return folder;
-  }, []);
+  }, [workspaceId]);
 
   const deleteFolder = useCallback(async (id) => {
     const res = await authFetch(`${API_URL}/folders/${id}`, {
@@ -42,15 +49,16 @@ export function useFolders() {
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao excluir pasta"));
     await fetchTree();
-  }, [fetchTree]);
+  }, [fetchTree, workspaceId]);
 
   useEffect(() => {
+    setTree([]);
     if (user) {
       fetchTree().catch((error) =>
         console.error("Failed to load folder tree", error)
       );
     }
-  }, [user, fetchTree]);
+  }, [user, workspaceId, fetchTree]);
 
   const addNoteToFolder = useCallback((note) => {
     setTree((prev) => addNoteToFolderTree(prev, note));
