@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FilePlus2,
   FileText,
@@ -24,7 +24,16 @@ import { useFolders } from "@/hooks/useFolders";
 import { useNotes } from "@/hooks/useNotes";
 
 export default function HomePage() {
-  const { user, logout, loading: authLoading } = useAuth();
+  const {
+    user,
+    logout,
+    boxes,
+    activeBox,
+    selectBox,
+    createBox,
+    workspaceError,
+    loading: authLoading,
+  } = useAuth();
   const {
     tree,
     createFolder,
@@ -96,6 +105,12 @@ export default function HomePage() {
     setCurrentCollection(null);
     setLinks({ links: [], backlinks: [] });
   }, []);
+
+  useEffect(() => {
+    clearSelection();
+    setExpandedIds(new Set());
+    setShowConnections(false);
+  }, [activeBox?.id, clearSelection]);
 
   const handleSelectNote = useCallback(async (noteId) => {
     const requestId = ++selectionRequest.current;
@@ -265,13 +280,28 @@ export default function HomePage() {
   }
 
   if (!user) return <LoginScreen />;
+  if (!activeBox) {
+    return (
+      <main className="app-loading-screen" role="alert">
+        <span>{workspaceError || "Não foi possível carregar suas boxes."}</span>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Tentar novamente
+        </Button>
+      </main>
+    );
+  }
 
   return (
     <div className="knowledge-app">
       <Sidebar
+        key={activeBox?.id}
         tree={tree}
         notes={notes}
         collections={collections}
+        boxes={boxes}
+        activeBox={activeBox}
+        onSelectBox={selectBox}
+        onCreateBox={createBox}
         selectedNoteId={selectedNoteId}
         selectedCollectionId={selectedCollectionId}
         expandedIds={expandedIds}
@@ -303,7 +333,7 @@ export default function HomePage() {
             <div className="min-width-0">
               <span className="workspace-eyebrow">SAPIEN</span>
               <h1 className="workspace-title">
-                {currentNote ? "Editor de notas" : currentCollection ? "Coleções" : "Seu espaço"}
+                {currentNote ? "Editor de notas" : currentCollection ? "Coleções" : activeBox?.name || "Seu espaço"}
               </h1>
             </div>
           </div>

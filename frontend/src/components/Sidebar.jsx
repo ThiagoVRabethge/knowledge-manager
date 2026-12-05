@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { CreateBoxDialog } from "./CreateBoxDialog";
 import { CreateCollectionDialog } from "./CreateCollectionDialog";
 import { CreateFolderDialog } from "./CreateFolderDialog";
 import { CreateNoteDialog } from "./CreateNoteDialog";
@@ -20,6 +21,10 @@ export function Sidebar({
   tree,
   notes,
   collections,
+  boxes,
+  activeBox,
+  onSelectBox,
+  onCreateBox,
   selectedNoteId,
   selectedCollectionId,
   expandedIds,
@@ -101,6 +106,37 @@ export function Sidebar({
           <X size={18} />
         </button>
       </header>
+
+      <div className="sidebar-box-switcher">
+        <label className="visually-hidden" htmlFor="active-box-select">Box atual</label>
+        <select
+          id="active-box-select"
+          className="form-select form-select-sm"
+          value={activeBox?.id || ""}
+          onChange={(event) => {
+            const box = boxes.find((item) => item.id === event.target.value);
+            if (box) onSelectBox(box);
+          }}
+          aria-label="Box atual"
+        >
+          {boxes.map((box) => (
+            <option key={box.id} value={box.id}>{box.name}</option>
+          ))}
+        </select>
+        <CreateBoxDialog
+          onCreate={onCreateBox}
+          trigger={
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Criar nova box"
+              title="Criar nova box"
+            >
+              <Plus size={17} />
+            </button>
+          }
+        />
+      </div>
 
       <div className="sidebar-create-actions">
         <CreateNoteDialog

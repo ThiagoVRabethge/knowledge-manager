@@ -7,7 +7,8 @@ import { useAuth } from "@/contexts/AuthContext";
 const MAX_IMAGE_CACHE_CHARS = 16 * 1024 * 1024;
 
 export function useNotes() {
-  const { user } = useAuth();
+  const { user, activeBox } = useAuth();
+  const boxId = activeBox?.id;
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(false);
   const notesRef = useRef([]);
@@ -16,21 +17,26 @@ export function useNotes() {
   const imageCacheVersions = useRef(new Map());
   const imageCacheSize = useRef(0);
   const imageCacheEpoch = useRef(0);
-  const imageCacheOwner = useRef(user?.id);
+  const imageCacheOwner = useRef(`${user?.id}:${boxId}`);
+  const currentBoxId = useRef(boxId);
   notesRef.current = notes;
+  currentBoxId.current = boxId;
 
   useEffect(() => {
-    if (imageCacheOwner.current === user?.id) return;
-    imageCacheOwner.current = user?.id;
+    const cacheOwner = `${user?.id}:${boxId}`;
+    if (imageCacheOwner.current === cacheOwner) return;
+    imageCacheOwner.current = cacheOwner;
+    setNotes([]);
     imageCacheEpoch.current += 1;
     imageSourceCache.current.clear();
     pendingImageRequests.current.clear();
     imageCacheVersions.current.clear();
     imageCacheSize.current = 0;
-  }, [user?.id]);
+  }, [user?.id, boxId]);
 
   const fetchNotes = useCallback(async (folderId) => {
     if (!user) return;
+    const requestBoxId = boxId;
     setLoading(true);
     try {
       const url = folderId
@@ -39,26 +45,27 @@ export function useNotes() {
       const res = await authFetch(url);
       if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao carregar notas"));
       const data = await res.json();
-      setNotes(data);
+      if (currentBoxId.current === requestBoxId) setNotes(data);
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, boxId]);
 
   const refreshNotes = useCallback(async () => {
     if (!user) return;
+    const requestBoxId = boxId;
     const res = await authFetch(`${API_URL}/notes`);
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao atualizar notas"));
     const data = await res.json();
-    setNotes(data);
-  }, [user]);
+    if (currentBoxId.current === requestBoxId) setNotes(data);
+  }, [user, boxId]);
 
   const searchNotes = useCallback(async (q) => {
     if (!user || !q.trim()) return [];
     const res = await authFetch(`${API_URL}/notes/search?q=${encodeURIComponent(q)}`);
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao buscar notas"));
     return res.json();
-  }, [user]);
+  }, [user, boxId]);
 
   const getNote = useCallback(async (id) => {
     const cached = notesRef.current.find((n) => n.id === id);
@@ -69,42 +76,52 @@ export function useNotes() {
   }, []);
 
   const refreshNote = useCallback(async (id) => {
+    const requestBoxId = boxId;
     const res = await authFetch(`${API_URL}/notes/${id}`);
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Nota não encontrada"));
     const note = await res.json();
-    setNotes((prev) => prev.map((item) => (item.id === id ? note : item)));
+    if (currentBoxId.current === requestBoxId) {
+      setNotes((prev) => prev.map((item) => (item.id === id ? note : item)));
+    }
     return note;
-  }, []);
+  }, [boxId]);
 
   const createNote = useCallback(async (title, content, folderId) => {
+    const requestBoxId = boxId;
     const res = await authFetch(`${API_URL}/notes`, {
       method: "POST",
       body: JSON.stringify({ title, content, folder_id: folderId || null }),
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao criar nota"));
     const note = await res.json();
-    setNotes((prev) => [note, ...prev]);
+    if (currentBoxId.current === requestBoxId) setNotes((prev) => [note, ...prev]);
     return note;
-  }, []);
+  }, [boxId]);
 
   const updateNote = useCallback(async (id, updates) => {
+    const requestBoxId = boxId;
     const res = await authFetch(`${API_URL}/notes/${id}`, {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao salvar nota"));
     const updated = await res.json();
-    setNotes((prev) => prev.map((n) => (n.id === id ? updated : n)));
+    if (currentBoxId.current === requestBoxId) {
+      setNotes((prev) => prev.map((n) => (n.id === id ? updated : n)));
+    }
     return updated;
-  }, []);
+  }, [boxId]);
 
   const deleteNote = useCallback(async (id) => {
+    const requestBoxId = boxId;
     const res = await authFetch(`${API_URL}/notes/${id}`, {
       method: "DELETE",
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao excluir nota"));
-    setNotes((prev) => prev.filter((n) => n.id !== id));
-  }, []);
+    if (currentBoxId.current === requestBoxId) {
+      setNotes((prev) => prev.filter((n) => n.id !== id));
+    }
+  }, [boxId]);
 
   const getLinks = useCallback(async (id) => {
     const res = await authFetch(`${API_URL}/notes/${id}/links`);
@@ -130,6 +147,7 @@ export function useNotes() {
   }, []);
 
   const deleteImage = useCallback(async (imageId) => {
+    const requestBoxId = boxId;
     const res = await authFetch(`${API_URL}/notes/images/${imageId}`, {
       method: "DELETE",
     });
@@ -146,14 +164,16 @@ export function useNotes() {
     );
     pendingImageRequests.current.delete(imageId);
     // Update local notes cache with the updated note from response
-    if (result.note) {
+    if (result.note && currentBoxId.current === requestBoxId) {
       setNotes((prev) => prev.map((n) => (n.id === result.note.id ? result.note : n)));
     }
     return result;
-  }, []);
+  }, [boxId]);
 
   const getImageUrl = useCallback((imageId) => {
-    return `${API_URL}/notes/images/${imageId}/file`;
+    const activeBoxId = localStorage.getItem("active_box_id");
+    const boxQuery = activeBoxId ? `?box_id=${encodeURIComponent(activeBoxId)}` : "";
+    return `${API_URL}/notes/images/${imageId}/file${boxQuery}`;
   }, []);
 
   const getImageBaseUrl = useCallback(async (imageId) => {
@@ -212,7 +232,7 @@ export function useNotes() {
 
   useEffect(() => {
     if (user) fetchNotes().catch((error) => console.error("Failed to load notes", error));
-  }, [user, fetchNotes]);
+  }, [user, boxId, fetchNotes]);
 
   return {
     notes, loading, fetchNotes, refreshNotes, searchNotes, getNote, refreshNote,

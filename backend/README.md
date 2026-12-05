@@ -45,3 +45,8 @@ restrições e índices dos modelos para SQLite e PostgreSQL.
 A autenticação de usuários é feita pelo OAuth do GitHub (`POST /auth/github`); não há
 registro ou login por senha. Configure `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET`
 para habilitar a troca do código OAuth.
+
+Os workspaces são boxes do usuário. `GET /boxes` lista boxes e cria `Meu espaço` para
+contas sem nenhuma; `POST /boxes` cria uma box com `{ "name": "..." }`. Requisições de
+conteúdo podem selecionar uma box com o cabeçalho `X-Box-ID`. Sem esse cabeçalho, a API
+usa a box mais antiga do usuário para manter compatibilidade com clientes existentes.

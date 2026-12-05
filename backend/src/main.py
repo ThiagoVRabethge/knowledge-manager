@@ -1,9 +1,11 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from src.infra.box_context import get_current_box
 from src.infra.settings import settings
 from src.routes.ai import router as ai_router
 from src.routes.auth import router as auth_router
+from src.routes.boxes import router as boxes_router
 from src.routes.collections import router as collections_router
 from src.routes.export import router as export_router
 from src.routes.folders import router as folders_router
@@ -26,6 +28,10 @@ app.add_middleware(
 for router in (
     auth_router,
     health_router,
+):
+    app.include_router(router)
+
+for router in (
     folders_router,
     notes_router,
     export_router,
@@ -35,4 +41,6 @@ for router in (
     sharing_router,
     templates_router,
 ):
-    app.include_router(router)
+    app.include_router(router, dependencies=[Depends(get_current_box)])
+
+app.include_router(boxes_router)

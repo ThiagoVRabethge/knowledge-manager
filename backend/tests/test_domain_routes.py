@@ -6,6 +6,70 @@ from fastapi import HTTPException
 from tests.conftest import create_auth_headers
 
 
+def test_boxes_isolate_user_content_and_reject_other_users_boxes(client, auth_headers):
+    original_note = client.post(
+        "/notes",
+        json={"title": "Private notes", "content": "Default workspace"},
+        headers=auth_headers,
+    ).json()
+    original_folder = client.post(
+        "/folders",
+        json={"name": "Default folder"},
+        headers=auth_headers,
+    ).json()
+    created_box = client.post(
+        "/boxes",
+        json={"name": "Research"},
+        headers=auth_headers,
+    )
+
+    assert created_box.status_code == 200
+    box_id = created_box.json()["id"]
+    box_headers = {**auth_headers, "X-Box-ID": box_id}
+    assert client.get("/notes", headers=box_headers).json() == []
+    assert client.get(f"/notes?box_id={box_id}", headers=auth_headers).json() == []
+    assert client.get("/folders/tree", headers=box_headers).json() == []
+    assert client.get("/collections", headers=box_headers).json() == []
+    cross_box_note = client.post(
+        "/notes",
+        json={
+            "title": "Invalid folder link",
+            "content": "",
+            "folder_id": original_folder["id"],
+        },
+        headers=box_headers,
+    )
+    assert cross_box_note.status_code == 404
+
+    new_note = client.post(
+        "/notes",
+        json={"title": "Research note", "content": "Separate box"},
+        headers=box_headers,
+    )
+    assert new_note.status_code == 200
+    assert [
+        note["id"] for note in client.get("/notes", headers=box_headers).json()
+    ] == [new_note.json()["id"]]
+
+    default_boxes = client.get("/boxes", headers=auth_headers).json()
+    default_box_id = next(
+        box["id"] for box in default_boxes if box["name"] == "Meu espaço"
+    )
+    default_headers = {**auth_headers, "X-Box-ID": default_box_id}
+    assert [
+        note["id"] for note in client.get("/notes", headers=default_headers).json()
+    ] == [original_note["id"]]
+
+    other_user_headers = create_auth_headers("box-owner@example.com")
+    assert (
+        client.get(
+            "/notes",
+            headers={**other_user_headers, "X-Box-ID": box_id},
+        ).status_code
+        == 404
+    )
+
+
 def test_collection_routes_preserve_items_and_owner_checks(client, auth_headers):
     collection = client.post(
         "/collections",
