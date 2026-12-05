@@ -1288,6 +1288,48 @@ html[data-bs-theme="dark"] .btn-close:focus {
   color: #fff;
 }
 
+.ai-chat-backlink-list {
+  display: flex;
+  max-height: 190px;
+  flex-direction: column;
+  gap: 5px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid #343434;
+  border-radius: 6px;
+}
+
+.ai-chat-backlink-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.ai-chat-backlink-option:hover {
+  background: #222;
+}
+
+.ai-chat-backlink-option input {
+  margin-top: 3px;
+}
+
+.ai-chat-backlink-option span {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.ai-chat-backlink-option small {
+  color: #929292;
+  font-size: 10px;
+}
+
 .ai-chat-message-content pre {
   overflow: auto;
   padding: 10px;

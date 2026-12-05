@@ -1,9 +1,13 @@
 from sqlmodel import Session
 
-from src.domain.models import AIChat
+from src.domain.models import AIChat, Note
+from src.schemas.ai.ai_chat_schema import AIChatSaveNoteCreate
 from src.services.ai.ai_chat_action_service import (
     approve_ai_chat_action_service,
     reject_ai_chat_action_service,
+)
+from src.services.ai.ai_chat_save_note_service import (
+    save_ai_message_as_note_service,
 )
 from src.services.ai.ai_chat_service import (
     create_ai_chat_service,
@@ -47,6 +51,19 @@ async def send_ai_chat_message_controller(
 ) -> dict:
     return await send_ai_chat_message_service(
         session, chat_id, user_id, workspace_id, content
+    )
+
+
+def save_ai_message_as_note_controller(
+    session: Session,
+    chat_id: str,
+    message_id: str,
+    user_id: str,
+    workspace_id: str,
+    data: AIChatSaveNoteCreate,
+) -> Note:
+    return save_ai_message_as_note_service(
+        session, chat_id, message_id, user_id, workspace_id, data
     )
 
 

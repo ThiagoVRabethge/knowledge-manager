@@ -8,6 +8,7 @@ from src.controllers.ai.ai_chats_controller import (
     get_ai_chat_controller,
     list_ai_chats_controller,
     reject_ai_chat_action_controller,
+    save_ai_message_as_note_controller,
     send_ai_chat_message_controller,
 )
 from src.domain.models import User, Workspace
@@ -19,7 +20,9 @@ from src.schemas.ai.ai_chat_schema import (
     AIChatDetail,
     AIChatMessageCreate,
     AIChatRead,
+    AIChatSaveNoteCreate,
 )
+from src.schemas.notes.note_read_schema import NoteRead
 
 router = APIRouter(prefix="/ai/chats", tags=["ai"])
 
@@ -63,6 +66,26 @@ async def send_ai_chat_message_route(
     return await send_ai_chat_message_controller(
         session, chat_id, user.id, workspace.id, data.content
     )
+
+
+@router.post(
+    "/{chat_id}/messages/{message_id}/save-as-note",
+    response_model=NoteRead,
+)
+def save_ai_message_as_note_route(
+    chat_id: str,
+    message_id: str,
+    data: AIChatSaveNoteCreate,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+    workspace: Workspace = Depends(get_current_workspace),
+) -> NoteRead:
+    note = save_ai_message_as_note_controller(
+        session, chat_id, message_id, user.id, workspace.id, data
+    )
+    schedule_github_sync_route(background_tasks, user)
+    return note
 
 
 @router.post(

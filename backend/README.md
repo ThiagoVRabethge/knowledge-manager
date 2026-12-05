@@ -69,4 +69,8 @@ uma mensagem sem resposta.
 As respostas são apenas texto: o modelo não executa nem propõe alterações no workspace.
 Na interface, o usuário pode escolher “Salvar como nota” abaixo de uma resposta, editar
 o título, selecionar uma pasta ou a raiz do espaço e confirmar a criação. A nota é salva
-com o Markdown da resposta usando o fluxo normal de criação de notas.
+com o Markdown da resposta. O endpoint
+`POST /ai/chats/{chat_id}/messages/{message_id}/save-as-note` também aceita um caminho
+relativo à raiz em `new_path`; os segmentos existentes são reutilizados e os ausentes
+são criados. IDs em `backlink_note_ids` recebem a referência `[[título da nova nota]]`.
+A criação das pastas, da nota e dos backlinks acontece em uma única transação.

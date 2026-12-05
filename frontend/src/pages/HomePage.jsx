@@ -44,6 +44,7 @@ export default function HomePage() {
     deleteFolder,
     addNoteToFolder,
     removeNoteFromFolder,
+    refresh: refreshFolderTree,
   } = useFolders();
   const {
     notes,
@@ -75,6 +76,7 @@ export default function HomePage() {
     createChat: createAIChat,
     getChat,
     sendMessage,
+    saveMessageAsNote,
     deleteChat,
   } = useAIChats(activeWorkspace?.id);
 
@@ -203,21 +205,45 @@ export default function HomePage() {
     });
   }, [createNote, addNoteToFolder, clearSelection, runAction]);
 
-  const handleSaveAIAnswerAsNote = useCallback(async (title, content, folderId) => {
+  const handleSaveAIAnswerAsNote = useCallback(async (messageId, data) => {
+    const chatId = selectedChatId;
+    if (!chatId) return false;
     const workspaceId = activeWorkspaceId;
+    const requestId = selectionRequest.current;
     const note = await runAction(async () => {
-      if (activeWorkspaceIdRef.current !== workspaceId) return false;
-      const created = await createNote(title, content, folderId);
-      if (activeWorkspaceIdRef.current !== workspaceId) return false;
-      addNoteToFolder(created);
-      if (folderId) {
-        setExpandedIds((current) => new Set(current).add(folderId));
+      if (
+        activeWorkspaceIdRef.current !== workspaceId ||
+        selectionRequest.current !== requestId
+      ) {
+        return false;
       }
-      return created;
+      return saveMessageAsNote(chatId, messageId, data);
     });
-    if (note) setNotice(`Nota "${note.title}" criada.`);
+    if (
+      !note ||
+      activeWorkspaceIdRef.current !== workspaceId ||
+      selectionRequest.current !== requestId
+    ) {
+      return false;
+    }
+
+    try {
+      await Promise.all([refreshNotes(), refreshFolderTree()]);
+      setNotice(`Nota "${note.title}" criada.`);
+    } catch (error) {
+      setNotice(
+        `Nota criada, mas a navegação não foi atualizada: ${error.message}`
+      );
+    }
     return note;
-  }, [activeWorkspaceId, createNote, addNoteToFolder, runAction]);
+  }, [
+    activeWorkspaceId,
+    selectedChatId,
+    saveMessageAsNote,
+    refreshNotes,
+    refreshFolderTree,
+    runAction,
+  ]);
 
   const handleDeleteNote = useCallback(async (id) => {
     return runAction(async () => {
@@ -515,6 +541,7 @@ export default function HomePage() {
                 key={currentChat.id}
                 chat={currentChat}
                 folders={tree}
+                notes={notes}
                 onSend={handleSendChatMessage}
                 onSaveAsNote={handleSaveAIAnswerAsNote}
               />

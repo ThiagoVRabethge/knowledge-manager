@@ -103,6 +103,22 @@ export function useAIChats(workspaceId) {
     return detail;
   }, [workspaceId]);
 
+  const saveMessageAsNote = useCallback(async (chatId, messageId, data) => {
+    const response = await authFetch(
+      `${API_URL}/ai/chats/${chatId}/messages/${messageId}/save-as-note`,
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      }
+    );
+    if (!response.ok) {
+      throw new Error(
+        await getApiErrorMessage(response, "Falha ao salvar a resposta como nota.")
+      );
+    }
+    return response.json();
+  }, []);
+
   const deleteChat = useCallback(async (chatId) => {
     const response = await authFetch(`${API_URL}/ai/chats/${chatId}`, {
       method: "DELETE",
@@ -130,6 +146,7 @@ export function useAIChats(workspaceId) {
     createChat,
     getChat,
     sendMessage,
+    saveMessageAsNote,
     deleteChat,
   };
 }

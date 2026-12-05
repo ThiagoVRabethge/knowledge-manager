@@ -9,6 +9,7 @@ export function AIChatPanel({
   chat,
   loadingChat,
   folders = [],
+  notes = [],
   onSend,
   onSaveAsNote,
 }) {
@@ -118,7 +119,8 @@ export function AIChatPanel({
                     <AIChatSaveNote
                       message={message}
                       folders={folders}
-                      onCreateNote={onSaveAsNote}
+                      notes={notes}
+                      onSaveAsNote={onSaveAsNote}
                     />
                   )}
                 </div>
