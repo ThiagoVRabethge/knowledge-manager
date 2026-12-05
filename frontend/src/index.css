@@ -476,6 +476,31 @@ textarea {
   padding: 1rem;
 }
 
+.markdown-code-block {
+  position: relative;
+}
+
+.markdown-code-toolbar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1;
+}
+
+.markdown-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.25rem;
+  line-height: 1;
+}
+
+.markdown-code-block pre {
+  padding-right: 3.5rem;
+}
+
 .markdown-preview pre code {
   padding: 0;
   background: transparent;

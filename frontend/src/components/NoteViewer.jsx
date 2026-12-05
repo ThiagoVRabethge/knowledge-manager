@@ -1,6 +1,86 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Check, Copy, X } from "lucide-react";
+
+function getTextContent(children) {
+  return Array.isArray(children)
+    ? children.map(getTextContent).join("")
+    : typeof children === "string" || typeof children === "number"
+      ? String(children)
+      : children?.props
+        ? getTextContent(children.props.children)
+        : "";
+}
+
+function MarkdownCodeBlock({ children, ...props }) {
+  const [copyState, setCopyState] = useState("idle");
+  const feedbackTimeout = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (feedbackTimeout.current !== null) {
+        window.clearTimeout(feedbackTimeout.current);
+      }
+    },
+    []
+  );
+
+  const showCopyState = (state) => {
+    setCopyState(state);
+    if (feedbackTimeout.current !== null) {
+      window.clearTimeout(feedbackTimeout.current);
+    }
+    feedbackTimeout.current = window.setTimeout(() => {
+      setCopyState("idle");
+      feedbackTimeout.current = null;
+    }, 1500);
+  };
+
+  const handleCopy = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API is not available");
+      }
+
+      await navigator.clipboard.writeText(getTextContent(children));
+      showCopyState("copied");
+    } catch (error) {
+      console.error("Failed to copy code block:", error);
+      showCopyState("error");
+    }
+  };
+
+  const label =
+    copyState === "copied"
+      ? "Copiado"
+      : copyState === "error"
+        ? "Falha ao copiar"
+        : "Copiar";
+
+  return (
+    <div className="markdown-code-block">
+      <div className="markdown-code-toolbar">
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="btn btn-sm btn-outline-secondary markdown-copy-button"
+          aria-label={label}
+          title={label}
+        >
+          {copyState === "copied" ? (
+            <Check className="icon-xs" aria-hidden="true" />
+          ) : copyState === "error" ? (
+            <X className="icon-xs" aria-hidden="true" />
+          ) : (
+            <Copy className="icon-xs" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+      <pre {...props}>{children}</pre>
+    </div>
+  );
+}
 
 function parseChecklistBlocks(content) {
   const lines = content.split("\n");
@@ -142,6 +222,7 @@ export function NoteViewer({
     text.replace(/\[\[((?:[^\]]|\](?!\]))+)\]\]/g, (_match, title) => `[${title}](#wiki-${encodeURIComponent(title)})`);
 
   const markdownComponents = useMemo(() => ({
+    pre: MarkdownCodeBlock,
     a: ({ href, children }) => {
       if (typeof href === "string" && href.startsWith("#wiki-")) {
         const title = decodeURIComponent(href.replace("#wiki-", ""));
