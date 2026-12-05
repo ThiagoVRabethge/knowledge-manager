@@ -1229,10 +1229,12 @@ html[data-bs-theme="dark"] .btn-close:focus {
 .ai-chat-message {
   display: flex;
   width: 100%;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .ai-chat-message-user {
-  justify-content: flex-end;
+  align-items: flex-end;
 }
 
 .ai-chat-message-content {
@@ -1254,6 +1256,36 @@ html[data-bs-theme="dark"] .btn-close:focus {
 
 .ai-chat-message-content > :last-child {
   margin-bottom: 0;
+}
+
+.ai-chat-message-content p {
+  white-space: pre-wrap;
+}
+
+.ai-chat-message-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ai-chat-copy,
+.ai-chat-save-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: #999;
+  font-size: 11px;
+}
+
+.ai-chat-copy:hover,
+.ai-chat-copy:focus-visible,
+.ai-chat-save-note:hover,
+.ai-chat-save-note:focus-visible {
+  color: #fff;
 }
 
 .ai-chat-message-content pre {

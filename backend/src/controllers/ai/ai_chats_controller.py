@@ -1,6 +1,10 @@
 from sqlmodel import Session
 
 from src.domain.models import AIChat
+from src.services.ai.ai_chat_action_service import (
+    approve_ai_chat_action_service,
+    reject_ai_chat_action_service,
+)
 from src.services.ai.ai_chat_service import (
     create_ai_chat_service,
     delete_ai_chat_service,
@@ -43,4 +47,30 @@ async def send_ai_chat_message_controller(
 ) -> dict:
     return await send_ai_chat_message_service(
         session, chat_id, user_id, workspace_id, content
+    )
+
+
+def approve_ai_chat_action_controller(
+    session: Session,
+    chat_id: str,
+    message_id: str,
+    action_id: str,
+    user_id: str,
+    workspace_id: str,
+) -> dict:
+    return approve_ai_chat_action_service(
+        session, chat_id, message_id, action_id, user_id, workspace_id
+    )
+
+
+def reject_ai_chat_action_controller(
+    session: Session,
+    chat_id: str,
+    message_id: str,
+    action_id: str,
+    user_id: str,
+    workspace_id: str,
+) -> dict:
+    return reject_ai_chat_action_service(
+        session, chat_id, message_id, action_id, user_id, workspace_id
     )

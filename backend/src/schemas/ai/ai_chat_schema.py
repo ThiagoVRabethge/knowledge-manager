@@ -3,6 +3,8 @@ from datetime import datetime
 from pydantic import Field, field_validator
 from sqlmodel import SQLModel
 
+from src.schemas.ai.ai_action_schema import AIChatActionRead
+
 
 class AIChatMessageCreate(SQLModel):
     content: str = Field(min_length=1, max_length=8000)
@@ -20,6 +22,7 @@ class AIChatMessageRead(SQLModel):
     id: str
     role: str
     content: str
+    actions: list[AIChatActionRead] = Field(default_factory=list)
     created_at: datetime
 
 

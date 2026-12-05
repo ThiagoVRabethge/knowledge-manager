@@ -28,9 +28,7 @@ def list_ai_chats_service(
     )
 
 
-def create_ai_chat_service(
-    session: Session, user_id: str, workspace_id: str
-) -> AIChat:
+def create_ai_chat_service(session: Session, user_id: str, workspace_id: str) -> AIChat:
     chat = AIChat(user_id=user_id, workspace_id=workspace_id)
     session.add(chat)
     session.commit()
@@ -125,18 +123,17 @@ def _build_workspace_context(
 ) -> str:
     folder_paths = _folder_paths(folders)
     note_paths = {
-        note.id: folder_paths.get(note.folder_id, "Sem pasta")
-        for note in notes
+        note.id: folder_paths.get(note.folder_id, "Sem pasta") for note in notes
     }
 
     catalog = ["ESTRUTURA DO ESPAÇO:", "Pastas:"]
     catalog.extend(
-        f"- {folder_paths[folder.id]}"
+        f"- {folder_paths[folder.id]} [ID: {folder.id}]"
         for folder in sorted(folders, key=lambda folder: folder.name)
     )
     catalog.append("Notas:")
     catalog.extend(
-        f"- {note_paths[note.id]} / {note.title}"
+        f"- {note_paths[note.id]} / {note.title} [ID: {note.id}]"
         for note in sorted(notes, key=lambda x: x.title.lower())
     )
     context = "\n".join(catalog)[:9000]
@@ -175,7 +172,7 @@ def _build_workspace_context(
             excerpt = f"...\n{excerpt}"
         if end < len(note.content):
             excerpt = f"{excerpt}\n..."
-        section = f"\n[{note_paths[note.id]} / {note.title}]\n{excerpt}"
+        section = f"\n[{note_paths[note.id]} / {note.title}; ID: {note.id}]\n{excerpt}"
         if len(section) > remaining:
             section = section[:remaining]
         if not section:
@@ -225,7 +222,11 @@ async def send_ai_chat_message_service(
         {"role": message.role, "content": message.content}
         for message in existing_messages[-HISTORY_MESSAGE_COUNT:]
     ]
-    answer = await ai_chat_completion_service(history, content, context)
+    answer = (await ai_chat_completion_service(history, content, context)).strip()
+    if not answer:
+        raise HTTPException(
+            status_code=502, detail="O provedor de IA retornou uma resposta vazia."
+        )
 
     message_time = datetime.now(UTC)
     user_message = AIChatMessage(
@@ -242,6 +243,7 @@ async def send_ai_chat_message_service(
         workspace_id=workspace_id,
         role="assistant",
         content=answer,
+        actions=[],
         created_at=message_time + timedelta(microseconds=1),
     )
     session.add(user_message)

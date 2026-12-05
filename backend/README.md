@@ -65,3 +65,8 @@ pelo cabeçalho `X-Workspace-ID`. Ao responder, o assistente recebe a estrutura 
 e títulos das notas desse workspace, além do conteúdo das notas mais relevantes e do
 histórico recente da conversa. Uma falha do provedor é retornada como erro e não grava
 uma mensagem sem resposta.
+
+As respostas são apenas texto: o modelo não executa nem propõe alterações no workspace.
+Na interface, o usuário pode escolher “Salvar como nota” abaixo de uma resposta, editar
+o título, selecionar uma pasta ou a raiz do espaço e confirmar a criação. A nota é salva
+com o Markdown da resposta usando o fluxo normal de criação de notas.

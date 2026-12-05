@@ -2,6 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Optional
 
+from sqlalchemy import JSON
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -131,6 +132,7 @@ class AIChatMessage(SQLModel, table=True):
     workspace_id: str = Field(foreign_key="workspace.id", index=True)
     role: str
     content: str
+    actions: list[dict] = Field(default_factory=list, sa_type=JSON)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 

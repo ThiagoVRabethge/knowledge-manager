@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowUp, Bot, LoaderCircle } from "lucide-react";
+import { ArrowUp, Bot, Check, Copy, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/Button";
+import { AIChatSaveNote } from "@/components/AIChatSaveNote";
 
-export function AIChatPanel({ chat, loadingChat, onSend }) {
+export function AIChatPanel({
+  chat,
+  loadingChat,
+  folders = [],
+  onSend,
+  onSaveAsNote,
+}) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [copiedMessageId, setCopiedMessageId] = useState(null);
+  const [copyErrorId, setCopyErrorId] = useState(null);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -26,6 +35,20 @@ export function AIChatPanel({ chat, loadingChat, onSend }) {
       if (sent) setDraft("");
     } finally {
       setSending(false);
+    }
+  };
+
+  const copyAnswer = async (message) => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("A área de transferência não está disponível.");
+      }
+      await navigator.clipboard.writeText(message.content);
+      setCopiedMessageId(message.id);
+      setCopyErrorId(null);
+      window.setTimeout(() => setCopiedMessageId(null), 1800);
+    } catch {
+      setCopyErrorId(message.id);
     }
   };
 
@@ -68,6 +91,37 @@ export function AIChatPanel({ chat, loadingChat, onSend }) {
                 </ReactMarkdown>
               ) : (
                 <p>{message.content}</p>
+              )}
+              {message.role === "assistant" && (
+                <div className="ai-chat-message-actions">
+                  <button
+                    type="button"
+                    className="ai-chat-copy"
+                    onClick={() => copyAnswer(message)}
+                    aria-label="Copiar resposta da IA"
+                    title="Copiar resposta"
+                  >
+                    {copiedMessageId === message.id ? (
+                      <Check size={14} />
+                    ) : (
+                      <Copy size={14} />
+                    )}
+                    <span>
+                      {copyErrorId === message.id
+                        ? "Falha ao copiar"
+                        : copiedMessageId === message.id
+                          ? "Copiado"
+                          : "Copiar"}
+                    </span>
+                  </button>
+                  {onSaveAsNote && (
+                    <AIChatSaveNote
+                      message={message}
+                      folders={folders}
+                      onCreateNote={onSaveAsNote}
+                    />
+                  )}
+                </div>
               )}
             </div>
           </article>

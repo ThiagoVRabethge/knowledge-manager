@@ -203,6 +203,22 @@ export default function HomePage() {
     });
   }, [createNote, addNoteToFolder, clearSelection, runAction]);
 
+  const handleSaveAIAnswerAsNote = useCallback(async (title, content, folderId) => {
+    const workspaceId = activeWorkspaceId;
+    const note = await runAction(async () => {
+      if (activeWorkspaceIdRef.current !== workspaceId) return false;
+      const created = await createNote(title, content, folderId);
+      if (activeWorkspaceIdRef.current !== workspaceId) return false;
+      addNoteToFolder(created);
+      if (folderId) {
+        setExpandedIds((current) => new Set(current).add(folderId));
+      }
+      return created;
+    });
+    if (note) setNotice(`Nota "${note.title}" criada.`);
+    return note;
+  }, [activeWorkspaceId, createNote, addNoteToFolder, runAction]);
+
   const handleDeleteNote = useCallback(async (id) => {
     return runAction(async () => {
       await deleteNote(id);
@@ -498,7 +514,9 @@ export default function HomePage() {
               <AIChatPanel
                 key={currentChat.id}
                 chat={currentChat}
+                folders={tree}
                 onSend={handleSendChatMessage}
+                onSaveAsNote={handleSaveAIAnswerAsNote}
               />
             ) : selectedChatId ? (
               <AIChatPanel

@@ -52,9 +52,7 @@ def test_ai_chat_uses_workspace_notes_and_persists_messages(
     assert detail["messages"][-1]["content"] == (
         "O planejamento define as metas do trimestre."
     )
-    saved_chat = client.get(
-        f"/ai/chats/{chat.json()['id']}", headers=auth_headers
-    )
+    saved_chat = client.get(f"/ai/chats/{chat.json()['id']}", headers=auth_headers)
     assert saved_chat.status_code == 200
     assert saved_chat.json()["messages"] == detail["messages"]
 

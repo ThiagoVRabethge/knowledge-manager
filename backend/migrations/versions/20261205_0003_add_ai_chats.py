@@ -29,9 +29,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_aichat_user_id", "aichat", ["user_id"], unique=False)
-    op.create_index(
-        "ix_aichat_workspace_id", "aichat", ["workspace_id"], unique=False
-    )
+    op.create_index("ix_aichat_workspace_id", "aichat", ["workspace_id"], unique=False)
     op.create_table(
         "aichatmessage",
         sa.Column("id", sa.String(), nullable=False),
