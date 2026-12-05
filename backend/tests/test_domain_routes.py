@@ -6,7 +6,9 @@ from fastapi import HTTPException
 from tests.conftest import create_auth_headers
 
 
-def test_boxes_isolate_user_content_and_reject_other_users_boxes(client, auth_headers):
+def test_workspaces_isolate_user_content_and_reject_other_users_workspaces(
+    client, auth_headers
+):
     original_note = client.post(
         "/notes",
         json={"title": "Private notes", "content": "Default workspace"},
@@ -17,56 +19,157 @@ def test_boxes_isolate_user_content_and_reject_other_users_boxes(client, auth_he
         json={"name": "Default folder"},
         headers=auth_headers,
     ).json()
-    created_box = client.post(
-        "/boxes",
+    created_workspace = client.post(
+        "/workspaces",
         json={"name": "Research"},
         headers=auth_headers,
     )
 
-    assert created_box.status_code == 200
-    box_id = created_box.json()["id"]
-    box_headers = {**auth_headers, "X-Box-ID": box_id}
-    assert client.get("/notes", headers=box_headers).json() == []
-    assert client.get(f"/notes?box_id={box_id}", headers=auth_headers).json() == []
-    assert client.get("/folders/tree", headers=box_headers).json() == []
-    assert client.get("/collections", headers=box_headers).json() == []
-    cross_box_note = client.post(
+    assert created_workspace.status_code == 200
+    workspace_id = created_workspace.json()["id"]
+    workspace_headers = {**auth_headers, "X-Workspace-ID": workspace_id}
+    assert client.get("/notes", headers=workspace_headers).json() == []
+    assert (
+        client.get(
+            f"/notes?workspace_id={workspace_id}",
+            headers=auth_headers,
+        ).json()
+        == []
+    )
+    assert client.get("/folders/tree", headers=workspace_headers).json() == []
+    assert client.get("/collections", headers=workspace_headers).json() == []
+    cross_workspace_note = client.post(
         "/notes",
         json={
             "title": "Invalid folder link",
             "content": "",
             "folder_id": original_folder["id"],
         },
-        headers=box_headers,
+        headers=workspace_headers,
     )
-    assert cross_box_note.status_code == 404
+    assert cross_workspace_note.status_code == 404
 
     new_note = client.post(
         "/notes",
-        json={"title": "Research note", "content": "Separate box"},
-        headers=box_headers,
+        json={"title": "Research note", "content": "Separate workspace"},
+        headers=workspace_headers,
     )
     assert new_note.status_code == 200
     assert [
-        note["id"] for note in client.get("/notes", headers=box_headers).json()
+        note["id"] for note in client.get("/notes", headers=workspace_headers).json()
     ] == [new_note.json()["id"]]
 
-    default_boxes = client.get("/boxes", headers=auth_headers).json()
-    default_box_id = next(
-        box["id"] for box in default_boxes if box["name"] == "Meu espaço"
+    workspaces = client.get("/workspaces", headers=auth_headers).json()
+    default_workspace_id = next(
+        workspace["id"]
+        for workspace in workspaces
+        if workspace["name"] == "Meu espaço de trabalho"
     )
-    default_headers = {**auth_headers, "X-Box-ID": default_box_id}
+    default_headers = {
+        **auth_headers,
+        "X-Workspace-ID": default_workspace_id,
+    }
     assert [
         note["id"] for note in client.get("/notes", headers=default_headers).json()
     ] == [original_note["id"]]
 
-    other_user_headers = create_auth_headers("box-owner@example.com")
+    other_user_headers = create_auth_headers("workspace-owner@example.com")
     assert (
         client.get(
             "/notes",
-            headers={**other_user_headers, "X-Box-ID": box_id},
+            headers={**other_user_headers, "X-Workspace-ID": workspace_id},
         ).status_code
         == 404
+    )
+    assert (
+        client.patch(
+            f"/workspaces/{workspace_id}",
+            json={"name": "Stolen"},
+            headers=other_user_headers,
+        ).status_code
+        == 404
+    )
+
+
+def test_workspace_rename_and_delete_removes_its_content(client, auth_headers):
+    default_workspace_id = client.get("/workspaces", headers=auth_headers).json()[0][
+        "id"
+    ]
+    workspace = client.post(
+        "/workspaces",
+        json={"name": "Temporary"},
+        headers=auth_headers,
+    ).json()
+    workspace_headers = {
+        **auth_headers,
+        "X-Workspace-ID": workspace["id"],
+    }
+    folder = client.post(
+        "/folders",
+        json={"name": "Folder"},
+        headers=workspace_headers,
+    ).json()
+    note = client.post(
+        "/notes",
+        json={"title": "Workspace note", "folder_id": folder["id"]},
+        headers=workspace_headers,
+    ).json()
+    collection = client.post(
+        "/collections",
+        json={"name": "Workspace links"},
+        headers=workspace_headers,
+    ).json()
+    client.post(
+        f"/collections/{collection['id']}/items",
+        json={"title": "Link", "url": "https://example.com"},
+        headers=workspace_headers,
+    )
+    template = client.post(
+        "/templates",
+        json={"name": "Workspace template", "content": "Private"},
+        headers=workspace_headers,
+    ).json()
+
+    renamed = client.patch(
+        f"/workspaces/{workspace['id']}",
+        json={"name": "Renamed"},
+        headers=auth_headers,
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["name"] == "Renamed"
+
+    deleted = client.delete(
+        f"/workspaces/{workspace['id']}",
+        headers=auth_headers,
+    )
+    assert deleted.status_code == 200
+    assert deleted.json() == {"ok": True}
+    assert client.get("/notes", headers=workspace_headers).status_code == 404
+    assert client.get(f"/notes/{note['id']}", headers=auth_headers).status_code == 404
+    assert (
+        client.get(f"/collections/{collection['id']}", headers=auth_headers).status_code
+        == 404
+    )
+    assert (
+        client.get(f"/templates/{template['id']}", headers=auth_headers).status_code
+        == 404
+    )
+    remaining = client.get("/workspaces", headers=auth_headers).json()
+    assert [item["id"] for item in remaining] == [default_workspace_id]
+
+
+def test_cannot_delete_last_workspace(client, auth_headers):
+    workspace = client.get("/workspaces", headers=auth_headers).json()[0]
+
+    response = client.delete(
+        f"/workspaces/{workspace['id']}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 409
+    assert (
+        client.get("/workspaces", headers=auth_headers).json()[0]["id"]
+        == workspace["id"]
     )
 
 

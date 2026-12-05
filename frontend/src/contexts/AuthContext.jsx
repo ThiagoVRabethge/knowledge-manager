@@ -3,26 +3,27 @@ import { authFetch } from "@/services/authFetch";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 const AuthContext = createContext(null);
-const ACTIVE_BOX_KEY = "active_box_id";
+const ACTIVE_WORKSPACE_KEY = "active_workspace_id";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [boxes, setBoxes] = useState([]);
-  const [activeBox, setActiveBox] = useState(null);
+  const [workspaces, setWorkspaces] = useState([]);
+  const [activeWorkspace, setActiveWorkspace] = useState(null);
   const [loading, setLoading] = useState(true);
   const [workspaceError, setWorkspaceError] = useState("");
 
-  const loadBoxes = useCallback(async () => {
+  const loadWorkspaces = useCallback(async () => {
     setWorkspaceError("");
-    const response = await authFetch(`${API_URL}/boxes`);
-    if (!response.ok) throw new Error("Falha ao carregar boxes.");
+    const response = await authFetch(`${API_URL}/workspaces`);
+    if (!response.ok) throw new Error("Falha ao carregar espaços de trabalho.");
     const data = await response.json();
-    const savedBoxId = localStorage.getItem(ACTIVE_BOX_KEY);
-    const selected = data.find((box) => box.id === savedBoxId) || data[0] || null;
-    setBoxes(data);
-    setActiveBox(selected);
-    if (selected) localStorage.setItem(ACTIVE_BOX_KEY, selected.id);
-    else localStorage.removeItem(ACTIVE_BOX_KEY);
+    const savedWorkspaceId = localStorage.getItem(ACTIVE_WORKSPACE_KEY);
+    const selected =
+      data.find((workspace) => workspace.id === savedWorkspaceId) || data[0] || null;
+    setWorkspaces(data);
+    setActiveWorkspace(selected);
+    if (selected) localStorage.setItem(ACTIVE_WORKSPACE_KEY, selected.id);
+    else localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
   }, []);
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export function AuthProvider({ children }) {
       .then(async (data) => {
         setUser(data);
         try {
-          await loadBoxes();
+          await loadWorkspaces();
         } catch (error) {
           setWorkspaceError(error.message);
         }
@@ -50,7 +51,7 @@ export function AuthProvider({ children }) {
         setUser(null);
       })
       .finally(() => setLoading(false));
-  }, [loadBoxes]);
+  }, [loadWorkspaces]);
 
   const login = async (code) => {
     setLoading(true);
@@ -72,7 +73,7 @@ export function AuthProvider({ children }) {
       const userData = await meRes.json();
       setUser(userData);
       try {
-        await loadBoxes();
+        await loadWorkspaces();
       } catch (error) {
         setWorkspaceError(error.message);
       }
@@ -85,26 +86,71 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const selectBox = useCallback((box) => {
-    if (!box) return;
-    localStorage.setItem(ACTIVE_BOX_KEY, box.id);
-    setActiveBox(box);
+  const selectWorkspace = useCallback((workspace) => {
+    if (!workspace) return;
+    localStorage.setItem(ACTIVE_WORKSPACE_KEY, workspace.id);
+    setActiveWorkspace(workspace);
   }, []);
 
-  const createBox = useCallback(async (name) => {
-    const response = await authFetch(`${API_URL}/boxes`, {
+  const createWorkspace = useCallback(async (name) => {
+    const response = await authFetch(`${API_URL}/workspaces`, {
       method: "POST",
       body: JSON.stringify({ name }),
     });
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.detail || "Falha ao criar box.");
+      throw new Error(error.detail || "Falha ao criar espaço de trabalho.");
     }
-    const box = await response.json();
-    setBoxes((current) => [...current, box]);
-    selectBox(box);
-    return box;
-  }, [selectBox]);
+    const workspace = await response.json();
+    setWorkspaces((current) => [...current, workspace]);
+    selectWorkspace(workspace);
+    return workspace;
+  }, [selectWorkspace]);
+
+  const updateWorkspace = useCallback(async (workspaceId, name) => {
+    const response = await authFetch(`${API_URL}/workspaces/${workspaceId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || "Falha ao renomear espaço de trabalho.");
+    }
+    const updatedWorkspace = await response.json();
+    setWorkspaces((current) =>
+      current.map((workspace) =>
+        workspace.id === workspaceId ? updatedWorkspace : workspace
+      )
+    );
+    setActiveWorkspace((current) =>
+      current?.id === workspaceId ? updatedWorkspace : current
+    );
+    return updatedWorkspace;
+  }, []);
+
+  const deleteWorkspace = useCallback(async (workspaceId) => {
+    const response = await authFetch(`${API_URL}/workspaces/${workspaceId}`, {
+      method: "DELETE",
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || "Falha ao excluir espaço de trabalho.");
+    }
+
+    const remainingWorkspaces = workspaces.filter(
+      (workspace) => workspace.id !== workspaceId
+    );
+    setWorkspaces(remainingWorkspaces);
+    if (activeWorkspace?.id === workspaceId) {
+      const nextWorkspace = remainingWorkspaces[0] || null;
+      setActiveWorkspace(nextWorkspace);
+      if (nextWorkspace) {
+        localStorage.setItem(ACTIVE_WORKSPACE_KEY, nextWorkspace.id);
+      } else {
+        localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
+      }
+    }
+  }, [activeWorkspace, workspaces]);
 
   const logout = async () => {
     try {
@@ -114,10 +160,10 @@ export function AuthProvider({ children }) {
     }
 
     localStorage.removeItem("access_token");
-    localStorage.removeItem(ACTIVE_BOX_KEY);
+    localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
     setUser(null);
-    setBoxes([]);
-    setActiveBox(null);
+    setWorkspaces([]);
+    setActiveWorkspace(null);
     setWorkspaceError("");
   };
 
@@ -125,10 +171,12 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
-        boxes,
-        activeBox,
-        selectBox,
-        createBox,
+        workspaces,
+        activeWorkspace,
+        selectWorkspace,
+        createWorkspace,
+        updateWorkspace,
+        deleteWorkspace,
         login,
         logout,
         loading,

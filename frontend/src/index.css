@@ -675,14 +675,14 @@ html[data-bs-theme="dark"] .btn-close:focus {
   font-size: 11px;
 }
 
-.sidebar-box-switcher {
+.sidebar-workspace-switcher {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 10px 14px 0;
 }
 
-.sidebar-box-switcher select {
+.sidebar-workspace-switcher select {
   min-width: 0;
   border-color: #303030;
   background-color: #181818;

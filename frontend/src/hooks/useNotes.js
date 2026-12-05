@@ -7,8 +7,8 @@ import { useAuth } from "@/contexts/AuthContext";
 const MAX_IMAGE_CACHE_CHARS = 16 * 1024 * 1024;
 
 export function useNotes() {
-  const { user, activeBox } = useAuth();
-  const boxId = activeBox?.id;
+  const { user, activeWorkspace } = useAuth();
+  const workspaceId = activeWorkspace?.id;
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(false);
   const notesRef = useRef([]);
@@ -17,13 +17,13 @@ export function useNotes() {
   const imageCacheVersions = useRef(new Map());
   const imageCacheSize = useRef(0);
   const imageCacheEpoch = useRef(0);
-  const imageCacheOwner = useRef(`${user?.id}:${boxId}`);
-  const currentBoxId = useRef(boxId);
+  const imageCacheOwner = useRef(`${user?.id}:${workspaceId}`);
+  const currentWorkspaceId = useRef(workspaceId);
   notesRef.current = notes;
-  currentBoxId.current = boxId;
+  currentWorkspaceId.current = workspaceId;
 
   useEffect(() => {
-    const cacheOwner = `${user?.id}:${boxId}`;
+    const cacheOwner = `${user?.id}:${workspaceId}`;
     if (imageCacheOwner.current === cacheOwner) return;
     imageCacheOwner.current = cacheOwner;
     setNotes([]);
@@ -32,11 +32,11 @@ export function useNotes() {
     pendingImageRequests.current.clear();
     imageCacheVersions.current.clear();
     imageCacheSize.current = 0;
-  }, [user?.id, boxId]);
+  }, [user?.id, workspaceId]);
 
   const fetchNotes = useCallback(async (folderId) => {
     if (!user) return;
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     setLoading(true);
     try {
       const url = folderId
@@ -45,27 +45,27 @@ export function useNotes() {
       const res = await authFetch(url);
       if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao carregar notas"));
       const data = await res.json();
-      if (currentBoxId.current === requestBoxId) setNotes(data);
+      if (currentWorkspaceId.current === requestWorkspaceId) setNotes(data);
     } finally {
       setLoading(false);
     }
-  }, [user, boxId]);
+  }, [user, workspaceId]);
 
   const refreshNotes = useCallback(async () => {
     if (!user) return;
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/notes`);
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao atualizar notas"));
     const data = await res.json();
-    if (currentBoxId.current === requestBoxId) setNotes(data);
-  }, [user, boxId]);
+    if (currentWorkspaceId.current === requestWorkspaceId) setNotes(data);
+  }, [user, workspaceId]);
 
   const searchNotes = useCallback(async (q) => {
     if (!user || !q.trim()) return [];
     const res = await authFetch(`${API_URL}/notes/search?q=${encodeURIComponent(q)}`);
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao buscar notas"));
     return res.json();
-  }, [user, boxId]);
+  }, [user, workspaceId]);
 
   const getNote = useCallback(async (id) => {
     const cached = notesRef.current.find((n) => n.id === id);
@@ -76,52 +76,54 @@ export function useNotes() {
   }, []);
 
   const refreshNote = useCallback(async (id) => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/notes/${id}`);
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Nota não encontrada"));
     const note = await res.json();
-    if (currentBoxId.current === requestBoxId) {
+    if (currentWorkspaceId.current === requestWorkspaceId) {
       setNotes((prev) => prev.map((item) => (item.id === id ? note : item)));
     }
     return note;
-  }, [boxId]);
+  }, [workspaceId]);
 
   const createNote = useCallback(async (title, content, folderId) => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/notes`, {
       method: "POST",
       body: JSON.stringify({ title, content, folder_id: folderId || null }),
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao criar nota"));
     const note = await res.json();
-    if (currentBoxId.current === requestBoxId) setNotes((prev) => [note, ...prev]);
+    if (currentWorkspaceId.current === requestWorkspaceId) {
+      setNotes((prev) => [note, ...prev]);
+    }
     return note;
-  }, [boxId]);
+  }, [workspaceId]);
 
   const updateNote = useCallback(async (id, updates) => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/notes/${id}`, {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao salvar nota"));
     const updated = await res.json();
-    if (currentBoxId.current === requestBoxId) {
+    if (currentWorkspaceId.current === requestWorkspaceId) {
       setNotes((prev) => prev.map((n) => (n.id === id ? updated : n)));
     }
     return updated;
-  }, [boxId]);
+  }, [workspaceId]);
 
   const deleteNote = useCallback(async (id) => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/notes/${id}`, {
       method: "DELETE",
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao excluir nota"));
-    if (currentBoxId.current === requestBoxId) {
+    if (currentWorkspaceId.current === requestWorkspaceId) {
       setNotes((prev) => prev.filter((n) => n.id !== id));
     }
-  }, [boxId]);
+  }, [workspaceId]);
 
   const getLinks = useCallback(async (id) => {
     const res = await authFetch(`${API_URL}/notes/${id}/links`);
@@ -147,7 +149,7 @@ export function useNotes() {
   }, []);
 
   const deleteImage = useCallback(async (imageId) => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/notes/images/${imageId}`, {
       method: "DELETE",
     });
@@ -164,16 +166,18 @@ export function useNotes() {
     );
     pendingImageRequests.current.delete(imageId);
     // Update local notes cache with the updated note from response
-    if (result.note && currentBoxId.current === requestBoxId) {
+    if (result.note && currentWorkspaceId.current === requestWorkspaceId) {
       setNotes((prev) => prev.map((n) => (n.id === result.note.id ? result.note : n)));
     }
     return result;
-  }, [boxId]);
+  }, [workspaceId]);
 
   const getImageUrl = useCallback((imageId) => {
-    const activeBoxId = localStorage.getItem("active_box_id");
-    const boxQuery = activeBoxId ? `?box_id=${encodeURIComponent(activeBoxId)}` : "";
-    return `${API_URL}/notes/images/${imageId}/file${boxQuery}`;
+    const activeWorkspaceId = localStorage.getItem("active_workspace_id");
+    const workspaceQuery = activeWorkspaceId
+      ? `?workspace_id=${encodeURIComponent(activeWorkspaceId)}`
+      : "";
+    return `${API_URL}/notes/images/${imageId}/file${workspaceQuery}`;
   }, []);
 
   const getImageBaseUrl = useCallback(async (imageId) => {
@@ -232,7 +236,7 @@ export function useNotes() {
 
   useEffect(() => {
     if (user) fetchNotes().catch((error) => console.error("Failed to load notes", error));
-  }, [user, boxId, fetchNotes]);
+  }, [user, workspaceId, fetchNotes]);
 
   return {
     notes, loading, fetchNotes, refreshNotes, searchNotes, getNote, refreshNote,

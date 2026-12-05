@@ -7,19 +7,19 @@ from sqlalchemy.orm import with_loader_criteria
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from src.domain.models import (
-    Box,
     Collection,
     CollectionItem,
     Folder,
     Note,
     NoteImage,
     NoteTemplate,
+    Workspace,
 )
 from src.infra.settings import settings
 
 is_sqlite = settings.database_url.startswith("sqlite")
 
-BOX_SCOPED_MODELS = (
+WORKSPACE_SCOPED_MODELS = (
     Folder,
     Note,
     NoteImage,
@@ -44,39 +44,43 @@ engine = create_engine(
 
 
 @event.listens_for(SQLAlchemySession, "do_orm_execute")
-def scope_queries_to_box(execute_state) -> None:
-    box_id = execute_state.session.info.get("box_id")
-    if not box_id or not execute_state.is_select:
+def scope_queries_to_workspace(execute_state) -> None:
+    workspace_id = execute_state.session.info.get("workspace_id")
+    if not workspace_id or not execute_state.is_select:
         return
 
     execute_state.statement = execute_state.statement.options(
         *(
             with_loader_criteria(
                 model,
-                lambda row: row.box_id == box_id,
+                lambda row: row.workspace_id == workspace_id,
                 include_aliases=True,
             )
-            for model in BOX_SCOPED_MODELS
+            for model in WORKSPACE_SCOPED_MODELS
         )
     )
 
 
 @event.listens_for(SQLAlchemySession, "before_flush")
-def assign_box_to_new_records(session, flush_context, instances) -> None:
-    box_id = session.info.get("box_id")
-    default_boxes_by_user: dict[str, Box] = {}
+def assign_workspace_to_new_records(session, flush_context, instances) -> None:
+    workspace_id = session.info.get("workspace_id")
+    default_workspaces_by_user: dict[str, Workspace] = {}
     records = list(session.new)
 
     for record in records:
-        if not isinstance(record, BOX_SCOPED_MODELS):
+        if not isinstance(record, WORKSPACE_SCOPED_MODELS):
             continue
-        if box_id and record.box_id is not None and record.box_id != box_id:
+        if (
+            workspace_id
+            and record.workspace_id is not None
+            and record.workspace_id != workspace_id
+        ):
             raise HTTPException(status_code=404, detail="Resource not found")
-        if record.box_id is not None:
+        if record.workspace_id is not None:
             continue
 
-        target_box_id = box_id
-        if not target_box_id:
+        target_workspace_id = workspace_id
+        if not target_workspace_id:
             user_id = getattr(record, "user_id", None)
             if not user_id:
                 parent_model = Note if isinstance(record, NoteImage) else Collection
@@ -99,24 +103,26 @@ def assign_box_to_new_records(session, flush_context, instances) -> None:
             if not user_id:
                 raise HTTPException(status_code=404, detail="Parent resource not found")
 
-            default_box = default_boxes_by_user.get(user_id)
-            if default_box is None:
-                default_box = (
+            default_workspace = default_workspaces_by_user.get(user_id)
+            if default_workspace is None:
+                default_workspace = (
                     session.execute(
-                        select(Box)
-                        .where(Box.user_id == user_id)
-                        .order_by(Box.created_at, Box.id)
+                        select(Workspace)
+                        .where(Workspace.user_id == user_id)
+                        .order_by(Workspace.created_at, Workspace.id)
                     )
                     .scalars()
                     .first()
                 )
-            if default_box is None:
-                default_box = Box(name="Meu espaço", user_id=user_id)
-                session.add(default_box)
-            default_boxes_by_user[user_id] = default_box
-            target_box_id = default_box.id
+            if default_workspace is None:
+                default_workspace = Workspace(
+                    name="Meu espaço de trabalho", user_id=user_id
+                )
+                session.add(default_workspace)
+            default_workspaces_by_user[user_id] = default_workspace
+            target_workspace_id = default_workspace.id
 
-        record.box_id = target_box_id
+        record.workspace_id = target_workspace_id
 
     related_fields = (
         (Folder, "parent_id", Folder),
@@ -125,7 +131,7 @@ def assign_box_to_new_records(session, flush_context, instances) -> None:
         (CollectionItem, "collection_id", Collection),
     )
     for record in (*records, *session.dirty):
-        if not isinstance(record, BOX_SCOPED_MODELS):
+        if not isinstance(record, WORKSPACE_SCOPED_MODELS):
             continue
         for record_model, field_name, parent_model in related_fields:
             if not isinstance(record, record_model):
@@ -143,7 +149,7 @@ def assign_box_to_new_records(session, flush_context, instances) -> None:
             )
             if parent is None:
                 parent = session.get(parent_model, parent_id)
-            if parent is None or parent.box_id != record.box_id:
+            if parent is None or parent.workspace_id != record.workspace_id:
                 raise HTTPException(status_code=404, detail="Parent resource not found")
 
 

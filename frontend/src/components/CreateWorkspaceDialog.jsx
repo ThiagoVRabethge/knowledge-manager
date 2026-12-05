@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Boxes } from "lucide-react";
+import { PanelsTopLeft } from "lucide-react";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
 
-export function CreateBoxDialog({ onCreate, trigger }) {
+export function CreateWorkspaceDialog({ onCreate, trigger }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -19,7 +19,7 @@ export function CreateBoxDialog({ onCreate, trigger }) {
       setName("");
       setOpen(false);
     } catch (createError) {
-      setError(createError.message || "Não foi possível criar a box.");
+      setError(createError.message || "Não foi possível criar o espaço de trabalho.");
     } finally {
       setLoading(false);
     }
@@ -29,12 +29,12 @@ export function CreateBoxDialog({ onCreate, trigger }) {
     <Modal
       open={open}
       onClose={setOpen}
-      title="Criar nova box"
-      description="Cada box mantém suas notas, pastas e coleções separadas."
+      title="Criar espaço de trabalho"
+      description="Cada espaço mantém suas notas, pastas e coleções separadas."
       size="modal-dialog-narrow"
       trigger={trigger || (
         <Button variant="ghost" size="icon" className="square-control-sm">
-          <Boxes className="icon-sm" />
+          <PanelsTopLeft className="icon-sm" />
         </Button>
       )}
     >
@@ -42,8 +42,8 @@ export function CreateBoxDialog({ onCreate, trigger }) {
         <div className="mb-3">
           <input
             className="form-control"
-            placeholder="Nome da box"
-            aria-label="Nome da box"
+            placeholder="Nome do espaço de trabalho"
+            aria-label="Nome do espaço de trabalho"
             maxLength={100}
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -53,7 +53,7 @@ export function CreateBoxDialog({ onCreate, trigger }) {
         {error && <p className="small text-danger" role="alert">{error}</p>}
         <div className="d-flex justify-content-end">
           <Button type="submit" disabled={loading || !name.trim()}>
-            {loading ? "Criando..." : "Criar box"}
+            {loading ? "Criando..." : "Criar espaço"}
           </Button>
         </div>
       </form>

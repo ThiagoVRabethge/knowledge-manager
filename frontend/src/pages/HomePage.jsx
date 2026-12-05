@@ -27,10 +27,12 @@ export default function HomePage() {
   const {
     user,
     logout,
-    boxes,
-    activeBox,
-    selectBox,
-    createBox,
+    workspaces,
+    activeWorkspace,
+    selectWorkspace,
+    createWorkspace,
+    updateWorkspace,
+    deleteWorkspace,
     workspaceError,
     loading: authLoading,
   } = useAuth();
@@ -110,7 +112,7 @@ export default function HomePage() {
     clearSelection();
     setExpandedIds(new Set());
     setShowConnections(false);
-  }, [activeBox?.id, clearSelection]);
+  }, [activeWorkspace?.id, clearSelection]);
 
   const handleSelectNote = useCallback(async (noteId) => {
     const requestId = ++selectionRequest.current;
@@ -280,10 +282,12 @@ export default function HomePage() {
   }
 
   if (!user) return <LoginScreen />;
-  if (!activeBox) {
+  if (!activeWorkspace) {
     return (
       <main className="app-loading-screen" role="alert">
-        <span>{workspaceError || "Não foi possível carregar suas boxes."}</span>
+        <span>
+          {workspaceError || "Não foi possível carregar os espaços de trabalho."}
+        </span>
         <Button variant="outline" onClick={() => window.location.reload()}>
           Tentar novamente
         </Button>
@@ -294,14 +298,16 @@ export default function HomePage() {
   return (
     <div className="knowledge-app">
       <Sidebar
-        key={activeBox?.id}
+        key={activeWorkspace?.id}
         tree={tree}
         notes={notes}
         collections={collections}
-        boxes={boxes}
-        activeBox={activeBox}
-        onSelectBox={selectBox}
-        onCreateBox={createBox}
+        workspaces={workspaces}
+        activeWorkspace={activeWorkspace}
+        onSelectWorkspace={selectWorkspace}
+        onCreateWorkspace={createWorkspace}
+        onRenameWorkspace={updateWorkspace}
+        onDeleteWorkspace={deleteWorkspace}
         selectedNoteId={selectedNoteId}
         selectedCollectionId={selectedCollectionId}
         expandedIds={expandedIds}
@@ -333,7 +339,11 @@ export default function HomePage() {
             <div className="min-width-0">
               <span className="workspace-eyebrow">SAPIEN</span>
               <h1 className="workspace-title">
-                {currentNote ? "Editor de notas" : currentCollection ? "Coleções" : activeBox?.name || "Seu espaço"}
+                {currentNote
+                  ? "Editor de notas"
+                  : currentCollection
+                    ? "Coleções"
+                    : activeWorkspace?.name || "Seu espaço de trabalho"}
               </h1>
             </div>
           </div>

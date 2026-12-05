@@ -5,16 +5,16 @@ import { getApiErrorMessage } from "@/services/getApiErrorMessage";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function useTemplates() {
-  const { user, activeBox } = useAuth();
-  const boxId = activeBox?.id;
+  const { user, activeWorkspace } = useAuth();
+  const workspaceId = activeWorkspace?.id;
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(false);
-  const currentBoxId = useRef(boxId);
-  currentBoxId.current = boxId;
+  const currentWorkspaceId = useRef(workspaceId);
+  currentWorkspaceId.current = workspaceId;
 
   const fetchTemplates = useCallback(async () => {
     if (!user) return;
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     setLoading(true);
     try {
       const res = await authFetch(`${API_URL}/templates`);
@@ -22,50 +22,50 @@ export function useTemplates() {
         throw new Error(await getApiErrorMessage(res, "Falha ao carregar templates"));
       }
       const data = await res.json();
-      if (currentBoxId.current === requestBoxId) setTemplates(data);
+      if (currentWorkspaceId.current === requestWorkspaceId) setTemplates(data);
     } finally {
       setLoading(false);
     }
-  }, [user, boxId]);
+  }, [user, workspaceId]);
 
   const createTemplate = useCallback(async (name, content = "") => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/templates`, {
       method: "POST",
       body: JSON.stringify({ name, content }),
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao criar template"));
     const created = await res.json();
-    if (currentBoxId.current === requestBoxId) {
+    if (currentWorkspaceId.current === requestWorkspaceId) {
       setTemplates((prev) => [created, ...prev]);
     }
     return created;
-  }, [boxId]);
+  }, [workspaceId]);
 
   const updateTemplate = useCallback(async (id, updates) => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/templates/${id}`, {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao salvar template"));
     const updated = await res.json();
-    if (currentBoxId.current === requestBoxId) {
+    if (currentWorkspaceId.current === requestWorkspaceId) {
       setTemplates((prev) => prev.map((t) => (t.id === id ? updated : t)));
     }
     return updated;
-  }, [boxId]);
+  }, [workspaceId]);
 
   const deleteTemplate = useCallback(async (id) => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/templates/${id}`, {
       method: "DELETE",
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao excluir template"));
-    if (currentBoxId.current === requestBoxId) {
+    if (currentWorkspaceId.current === requestWorkspaceId) {
       setTemplates((prev) => prev.filter((t) => t.id !== id));
     }
-  }, [boxId]);
+  }, [workspaceId]);
 
   useEffect(() => {
     setTemplates([]);
@@ -74,7 +74,7 @@ export function useTemplates() {
         console.error("Failed to load templates", error)
       );
     }
-  }, [user, boxId, fetchTemplates]);
+  }, [user, workspaceId, fetchTemplates]);
 
   return {
     templates,

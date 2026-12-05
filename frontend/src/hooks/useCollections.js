@@ -5,65 +5,67 @@ import { getApiErrorMessage } from "@/services/getApiErrorMessage";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function useCollections() {
-  const { user, activeBox } = useAuth();
-  const boxId = activeBox?.id;
+  const { user, activeWorkspace } = useAuth();
+  const workspaceId = activeWorkspace?.id;
   const [collections, setCollections] = useState([]);
   const [loading, setLoading] = useState(false);
-  const currentBoxId = useRef(boxId);
-  currentBoxId.current = boxId;
+  const currentWorkspaceId = useRef(workspaceId);
+  currentWorkspaceId.current = workspaceId;
 
   const fetchCollections = useCallback(async () => {
     if (!user) return;
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     setLoading(true);
     try {
       const res = await authFetch(`${API_URL}/collections`);
       if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao carregar coleções"));
       const data = await res.json();
-      if (currentBoxId.current === requestBoxId) setCollections(data);
+      if (currentWorkspaceId.current === requestWorkspaceId) {
+        setCollections(data);
+      }
     } finally {
       setLoading(false);
     }
-  }, [user, boxId]);
+  }, [user, workspaceId]);
 
   const createCollection = useCallback(async (name) => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/collections`, {
       method: "POST",
       body: JSON.stringify({ name }),
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao criar coleção"));
     const created = await res.json();
-    if (currentBoxId.current === requestBoxId) {
+    if (currentWorkspaceId.current === requestWorkspaceId) {
       setCollections((prev) => [created, ...prev]);
     }
     return created;
-  }, [boxId]);
+  }, [workspaceId]);
 
   const deleteCollection = useCallback(async (id) => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/collections/${id}`, {
       method: "DELETE",
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao excluir coleção"));
-    if (currentBoxId.current === requestBoxId) {
+    if (currentWorkspaceId.current === requestWorkspaceId) {
       setCollections((prev) => prev.filter((c) => c.id !== id));
     }
-  }, [boxId]);
+  }, [workspaceId]);
 
   const updateCollection = useCallback(async (id, name) => {
-    const requestBoxId = boxId;
+    const requestWorkspaceId = workspaceId;
     const res = await authFetch(`${API_URL}/collections/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ name }),
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao renomear coleção"));
     const updated = await res.json();
-    if (currentBoxId.current === requestBoxId) {
+    if (currentWorkspaceId.current === requestWorkspaceId) {
       setCollections((prev) => prev.map((c) => (c.id === id ? updated : c)));
     }
     return updated;
-  }, [boxId]);
+  }, [workspaceId]);
 
   const createItem = useCallback(async (collectionId, title, url, description) => {
     const res = await authFetch(`${API_URL}/collections/${collectionId}/items`, {
@@ -72,7 +74,7 @@ export function useCollections() {
     });
     if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao adicionar link"));
     return res.json();
-  }, [boxId]);
+  }, [workspaceId]);
 
   const deleteItem = useCallback(async (itemId) => {
     const res = await authFetch(`${API_URL}/collections/items/${itemId}`, {
@@ -94,7 +96,7 @@ export function useCollections() {
         console.error("Failed to load collections", error)
       );
     }
-  }, [user, boxId, fetchCollections]);
+  }, [user, workspaceId, fetchCollections]);
 
   return {
     collections, loading, fetchCollections,
