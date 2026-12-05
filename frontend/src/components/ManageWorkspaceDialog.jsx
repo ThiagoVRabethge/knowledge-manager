@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
 
@@ -23,14 +23,14 @@ export function ManageWorkspaceDialog({
     setError("");
   }, [workspace.id, workspace.name]);
 
-  const close = (nextOpen) => {
+  const close = useCallback((nextOpen) => {
     setOpen(nextOpen);
     if (!nextOpen) {
       setConfirmation("");
       setConfirmingDelete(false);
       setError("");
     }
-  };
+  }, []);
 
   const handleRename = async (event) => {
     event.preventDefault();
