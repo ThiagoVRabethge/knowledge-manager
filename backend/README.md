@@ -56,6 +56,11 @@ a API usa o espaço mais antigo do usuário.
 ## Chats com IA
 
 Configure `GEMINI_API_KEY` (e, opcionalmente, `GEMINI_MODEL`) para habilitar o assistente.
+Para configurar fallbacks, defina `GEMINI_API_KEYS` com chaves adicionais e
+`GEMINI_FALLBACK_MODELS` com modelos gratuitos adicionais, ambos separados por vírgula.
+O modelo e a chave primários são tentados primeiro. Em erros de timeout/conexão,
+limite de requisições, chave inválida ou modelo indisponível, a API tenta as demais
+combinações. Separe as chaves por vírgula sem publicá-las no repositório.
 `GET /ai/chats` lista as conversas do espaço selecionado; `POST /ai/chats` cria uma
 conversa; `GET /ai/chats/{id}` carrega suas mensagens; `POST /ai/chats/{id}/messages`
 recebe `{ "content": "..." }`; e `DELETE /ai/chats/{id}` remove a conversa.

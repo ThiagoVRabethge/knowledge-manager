@@ -4,6 +4,7 @@ import httpx
 from fastapi import HTTPException
 
 from src.infra.settings import settings
+from src.services.ai.gemini_client import generate_gemini_content
 
 logger = logging.getLogger(__name__)
 
@@ -11,7 +12,7 @@ logger = logging.getLogger(__name__)
 async def ai_chat_completion_service(
     history: list[dict[str, str]], message: str, workspace_context: str
 ) -> str:
-    if not settings.gemini_api_key:
+    if not settings.gemini_api_key and not settings.gemini_api_keys.strip():
         raise HTTPException(
             status_code=503, detail="O serviço de IA não está configurado."
         )
@@ -47,20 +48,8 @@ async def ai_chat_completion_service(
         "contents": contents,
         "generationConfig": {"temperature": 0.4, "maxOutputTokens": 8192},
     }
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/"
-        f"models/{settings.gemini_model}:generateContent"
-    )
-
     try:
-        async with httpx.AsyncClient(timeout=45) as client:
-            response = await client.post(
-                url,
-                headers={"Content-Type": "application/json"},
-                params={"key": settings.gemini_api_key},
-                json=body,
-            )
-            response.raise_for_status()
+        response = await generate_gemini_content(body, timeout=45)
     except httpx.HTTPStatusError as error:
         raise HTTPException(
             status_code=502, detail="O provedor de IA não conseguiu responder."

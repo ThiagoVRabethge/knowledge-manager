@@ -20,7 +20,9 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 10080
     gemini_api_key: str = ""
+    gemini_api_keys: str = ""
     gemini_model: str = "gemini-1.5-flash-latest"
+    gemini_fallback_models: str = ""
     cors_origins: str = "http://localhost:5173"
     github_client_id: str = ""
     github_client_secret: str = ""
