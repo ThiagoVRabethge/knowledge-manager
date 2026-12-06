@@ -14,6 +14,17 @@ def test_development_defaults_to_sqlite(monkeypatch):
     assert settings.database_url.startswith("sqlite:")
 
 
+def test_legacy_gemini_environment_variables_are_not_used(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEYS", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "legacy-key")
+    monkeypatch.setenv("GEMINI_MODEL", "legacy-model")
+    settings = Settings(_env_file=None)
+
+    assert settings.gemini_api_keys == ""
+    assert not hasattr(settings, "gemini_api_key")
+    assert not hasattr(settings, "gemini_model")
+
+
 def test_production_rejects_sqlite():
     with pytest.raises(ValidationError, match="must use PostgreSQL"):
         Settings(

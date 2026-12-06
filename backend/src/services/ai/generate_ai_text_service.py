@@ -1,11 +1,13 @@
 import httpx
+from fastapi import HTTPException
 
 from src.infra.settings import settings
+from src.services.ai.gemini_client import generate_gemini_content
 
 
 async def generate_ai_text_service(prompt: str, context: str = "") -> str:
-    if not settings.gemini_api_key:
-        raise ValueError("GEMINI_API_KEY not configured in .env")
+    if not any(key.strip() for key in settings.gemini_api_keys.split(",")):
+        raise ValueError("GEMINI_API_KEYS not configured in .env")
 
     full_prompt = (
         "Você é um assistente de escrita para um gerenciador de conhecimento "
@@ -15,31 +17,29 @@ async def generate_ai_text_service(prompt: str, context: str = "") -> str:
         f"Instrução do usuário:\n{prompt}\n\n"
         "Gere apenas o texto em Markdown puro, sem explicações adicionais."
     )
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/"
-        f"models/{settings.gemini_model}:generateContent"
-    )
     body = {
         "contents": [{"parts": [{"text": full_prompt}]}],
         "generationConfig": {"temperature": 0.7, "maxOutputTokens": 2048},
     }
 
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            url,
-            headers={"Content-Type": "application/json"},
-            params={"key": settings.gemini_api_key},
-            json=body,
-            timeout=60,
-        )
-        if response.status_code == 404:
+    try:
+        response = await generate_gemini_content(body, timeout=60)
+    except httpx.HTTPStatusError as error:
+        if error.response.status_code == 404:
             raise ValueError(
-                f"Model '{settings.gemini_model}' not found. Check GEMINI_MODEL in .env"
-            )
-        if response.status_code == 401:
-            raise ValueError("Invalid GEMINI_API_KEY")
-        response.raise_for_status()
-        data = response.json()
+                "None of the default Gemini models is available."
+            ) from error
+        if error.response.status_code in {401, 403}:
+            raise ValueError("Invalid GEMINI_API_KEYS") from error
+        raise HTTPException(
+            status_code=502, detail="O provedor de IA não conseguiu responder."
+        ) from error
+    except httpx.RequestError as error:
+        raise HTTPException(
+            status_code=502, detail="Não foi possível conectar ao serviço de IA."
+        ) from error
+
+    data = response.json()
 
     candidates = data.get("candidates", [])
     if not candidates:

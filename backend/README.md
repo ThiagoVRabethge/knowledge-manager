@@ -55,7 +55,16 @@ a API usa o espaço mais antigo do usuário.
 
 ## Chats com IA
 
-Configure `GEMINI_API_KEY` (e, opcionalmente, `GEMINI_MODEL`) para habilitar o assistente.
+Configure `GEMINI_API_KEYS` com uma ou mais chaves da Google AI Studio, separadas por
+vírgula, para habilitar o assistente. Migre a chave antiga de `GEMINI_API_KEY` para
+essa variável, mesmo que tenha apenas uma. As chaves devem permanecer privadas e não
+devem ser publicadas no repositório. Os modelos disponíveis no plano gratuito são
+usados nesta ordem:
+`gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` e
+`gemini-3.1-flash-lite` ([preços e disponibilidade](https://ai.google.dev/gemini-api/docs/pricing)).
+Em erros de timeout/conexão, limite de requisições, chave inválida ou modelo
+indisponível, a API tenta as próximas combinações de modelo e chave. Não é necessário
+configurar um modelo.
 `GET /ai/chats` lista as conversas do espaço selecionado; `POST /ai/chats` cria uma
 conversa; `GET /ai/chats/{id}` carrega suas mensagens; `POST /ai/chats/{id}/messages`
 recebe `{ "content": "..." }`; e `DELETE /ai/chats/{id}` remove a conversa.

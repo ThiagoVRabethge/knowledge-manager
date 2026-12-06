@@ -3,7 +3,10 @@ import logging
 import httpx
 from fastapi import HTTPException
 
-from src.infra.settings import settings
+from src.services.ai.gemini_client import (
+    DEFAULT_GEMINI_MODELS,
+    generate_gemini_content,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -11,11 +14,6 @@ logger = logging.getLogger(__name__)
 async def ai_chat_completion_service(
     history: list[dict[str, str]], message: str, workspace_context: str
 ) -> str:
-    if not settings.gemini_api_key:
-        raise HTTPException(
-            status_code=503, detail="O serviço de IA não está configurado."
-        )
-
     contents = [
         {
             "role": "model" if item["role"] == "assistant" else "user",
@@ -47,20 +45,12 @@ async def ai_chat_completion_service(
         "contents": contents,
         "generationConfig": {"temperature": 0.4, "maxOutputTokens": 8192},
     }
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/"
-        f"models/{settings.gemini_model}:generateContent"
-    )
-
     try:
-        async with httpx.AsyncClient(timeout=45) as client:
-            response = await client.post(
-                url,
-                headers={"Content-Type": "application/json"},
-                params={"key": settings.gemini_api_key},
-                json=body,
-            )
-            response.raise_for_status()
+        response = await generate_gemini_content(body, timeout=45)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=503, detail="O serviço de IA não está configurado."
+        ) from error
     except httpx.HTTPStatusError as error:
         raise HTTPException(
             status_code=502, detail="O provedor de IA não conseguiu responder."
@@ -80,8 +70,8 @@ async def ai_chat_completion_service(
             or "não informado"
         )
         logger.warning(
-            "Gemini returned no candidates (model=%s, block_reason=%s)",
-            settings.gemini_model,
+            "Gemini returned no candidates (model_chain=%s, block_reason=%s)",
+            DEFAULT_GEMINI_MODELS,
             block_reason,
         )
         if block_reason != "não informado":
@@ -109,8 +99,8 @@ async def ai_chat_completion_service(
             key for part in parts for key in part.keys() if key != "text"
         )
         logger.warning(
-            "Gemini returned no text (model=%s, finish_reason=%s, part_keys=%s)",
-            settings.gemini_model,
+            "Gemini returned no text (model_chain=%s, finish_reason=%s, part_keys=%s)",
+            DEFAULT_GEMINI_MODELS,
             finish_reason,
             part_keys,
         )
