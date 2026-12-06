@@ -4,6 +4,7 @@ from fastapi import HTTPException
 
 from src.infra.settings import settings
 from src.services.ai.ai_chat_completion_service import ai_chat_completion_service
+from src.services.ai.gemini_client import DEFAULT_GEMINI_MODELS
 
 
 @pytest.mark.asyncio
@@ -35,7 +36,7 @@ async def test_completion_returns_text_without_enabling_tools(monkeypatch):
             return FakeResponse()
 
     request_data = {}
-    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(settings, "gemini_api_keys", "test-key")
     monkeypatch.setattr(
         "src.services.ai.gemini_client.httpx.AsyncClient",
         lambda **kwargs: FakeClient(),
@@ -51,7 +52,7 @@ async def test_completion_returns_text_without_enabling_tools(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_completion_fails_explicitly_without_api_key(monkeypatch):
-    monkeypatch.setattr(settings, "gemini_api_key", "")
+    monkeypatch.setattr(settings, "gemini_api_keys", "")
 
     with pytest.raises(HTTPException) as error:
         await ai_chat_completion_service([], "Olá", "")
@@ -85,7 +86,7 @@ async def test_empty_completion_reports_provider_finish_reason(monkeypatch):
         async def post(self, url, **kwargs):
             return FakeResponse()
 
-    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(settings, "gemini_api_keys", "test-key")
     monkeypatch.setattr(
         "src.services.ai.gemini_client.httpx.AsyncClient",
         lambda **kwargs: FakeClient(),
@@ -131,8 +132,7 @@ async def test_completion_tries_another_key_after_quota_response(monkeypatch):
             return FakeResponse(429 if len(attempts) == 1 else 200)
 
     attempts = []
-    monkeypatch.setattr(settings, "gemini_api_key", "primary-key")
-    monkeypatch.setattr(settings, "gemini_api_keys", "fallback-key")
+    monkeypatch.setattr(settings, "gemini_api_keys", "primary-key,fallback-key")
     monkeypatch.setattr(
         "src.services.ai.gemini_client.httpx.AsyncClient",
         lambda **kwargs: FakeClient(),
@@ -172,10 +172,7 @@ async def test_completion_tries_fallback_model_after_timeout(monkeypatch):
             return FakeResponse()
 
     attempts = []
-    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
-    monkeypatch.setattr(settings, "gemini_api_keys", "")
-    monkeypatch.setattr(settings, "gemini_model", "primary-model")
-    monkeypatch.setattr(settings, "gemini_fallback_models", "fallback-model")
+    monkeypatch.setattr(settings, "gemini_api_keys", "test-key")
     monkeypatch.setattr(
         "src.services.ai.gemini_client.httpx.AsyncClient",
         lambda **kwargs: FakeClient(),
@@ -184,5 +181,5 @@ async def test_completion_tries_fallback_model_after_timeout(monkeypatch):
     result = await ai_chat_completion_service([], "Olá", "")
 
     assert result == "Resposta alternativa."
-    assert "models/primary-model:" in attempts[0]
-    assert "models/fallback-model:" in attempts[1]
+    assert f"models/{DEFAULT_GEMINI_MODELS[0]}:" in attempts[0]
+    assert f"models/{DEFAULT_GEMINI_MODELS[1]}:" in attempts[1]

@@ -6,8 +6,8 @@ from src.services.ai.gemini_client import generate_gemini_content
 
 
 async def generate_ai_text_service(prompt: str, context: str = "") -> str:
-    if not settings.gemini_api_key and not settings.gemini_api_keys.strip():
-        raise ValueError("GEMINI_API_KEY not configured in .env")
+    if not any(key.strip() for key in settings.gemini_api_keys.split(",")):
+        raise ValueError("GEMINI_API_KEYS not configured in .env")
 
     full_prompt = (
         "Você é um assistente de escrita para um gerenciador de conhecimento "
@@ -27,10 +27,10 @@ async def generate_ai_text_service(prompt: str, context: str = "") -> str:
     except httpx.HTTPStatusError as error:
         if error.response.status_code == 404:
             raise ValueError(
-                f"Model '{settings.gemini_model}' not found. Check GEMINI_MODEL in .env"
+                "None of the default Gemini models is available."
             ) from error
         if error.response.status_code in {401, 403}:
-            raise ValueError("Invalid GEMINI_API_KEY") from error
+            raise ValueError("Invalid GEMINI_API_KEYS") from error
         raise HTTPException(
             status_code=502, detail="O provedor de IA não conseguiu responder."
         ) from error

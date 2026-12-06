@@ -6,25 +6,32 @@ from src.infra.settings import settings
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_GEMINI_MODELS = (
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+)
 
-def _ordered_values(primary: str, configured: str) -> list[str]:
-    values = [primary, *configured.split(",")]
-    return list(dict.fromkeys(value.strip() for value in values if value.strip()))
+
+def _configured_values(configured: str) -> list[str]:
+    return list(
+        dict.fromkeys(value.strip() for value in configured.split(",") if value.strip())
+    )
 
 
 async def generate_gemini_content(
     body: dict[str, object],
     timeout: float,
 ) -> httpx.Response:
-    api_keys = _ordered_values(settings.gemini_api_key, settings.gemini_api_keys)
+    api_keys = _configured_values(settings.gemini_api_keys)
     if not api_keys:
-        raise ValueError("GEMINI_API_KEY not configured in .env")
+        raise ValueError("GEMINI_API_KEYS not configured in .env")
 
-    models = _ordered_values(settings.gemini_model, settings.gemini_fallback_models)
     last_error: httpx.HTTPStatusError | httpx.RequestError | None = None
 
     async with httpx.AsyncClient(timeout=timeout) as client:
-        for model in models:
+        for model in DEFAULT_GEMINI_MODELS:
             for key_index, api_key in enumerate(api_keys, start=1):
                 url = (
                     "https://generativelanguage.googleapis.com/v1beta/"
@@ -63,5 +70,5 @@ async def generate_gemini_content(
                     )
 
     if last_error is None:
-        raise RuntimeError("No Gemini models or API keys are configured")
+        raise RuntimeError("No Gemini API keys are configured")
     raise last_error

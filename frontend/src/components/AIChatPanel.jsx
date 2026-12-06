@@ -15,6 +15,7 @@ export function AIChatPanel({
 }) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [pendingMessage, setPendingMessage] = useState("");
   const [copiedMessageId, setCopiedMessageId] = useState(null);
   const [copyErrorId, setCopyErrorId] = useState(null);
   const messagesEndRef = useRef(null);
@@ -31,10 +32,12 @@ export function AIChatPanel({
     const content = draft.trim();
     if (!content || sending) return;
     setSending(true);
+    setPendingMessage(content);
     try {
       const sent = await onSend(content);
       if (sent) setDraft("");
     } finally {
+      setPendingMessage("");
       setSending(false);
     }
   };
@@ -73,7 +76,7 @@ export function AIChatPanel({
       </header>
 
       <div className="ai-chat-messages" aria-live="polite">
-        {chat.messages.length === 0 && (
+        {chat.messages.length === 0 && !pendingMessage && (
           <div className="ai-chat-welcome">
             <Bot size={24} />
             <h3>O que você quer explorar?</h3>
@@ -128,6 +131,13 @@ export function AIChatPanel({
             </div>
           </article>
         ))}
+        {pendingMessage && (
+          <article className="ai-chat-message ai-chat-message-user">
+            <div className="ai-chat-message-content">
+              <p>{pendingMessage}</p>
+            </div>
+          </article>
+        )}
         {sending && (
           <div className="ai-chat-thinking" role="status">
             <LoaderCircle size={16} className="ai-chat-spinner" />
@@ -148,7 +158,7 @@ export function AIChatPanel({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
               event.preventDefault();
               send();
             }
@@ -168,6 +178,9 @@ export function AIChatPanel({
           <ArrowUp size={18} />
         </Button>
       </form>
+      <p className="ai-chat-composer-hint">
+        Enter para nova linha · Ctrl/⌘+Enter para enviar
+      </p>
       <p className="ai-chat-disclaimer">
         A IA pode cometer erros. Confira informações importantes nas notas.
       </p>

@@ -1390,6 +1390,13 @@ html[data-bs-theme="dark"] .btn-close:focus {
   border-radius: 9px;
 }
 
+.ai-chat-composer-hint {
+  margin: 6px 0 0;
+  color: #777;
+  font-size: 10px;
+  text-align: right;
+}
+
 .ai-chat-disclaimer {
   padding: 8px 0 14px;
   text-align: center;
