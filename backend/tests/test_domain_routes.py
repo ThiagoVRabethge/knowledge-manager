@@ -173,6 +173,36 @@ def test_cannot_delete_last_workspace(client, auth_headers):
     )
 
 
+def test_workspace_sort_order_is_validated_and_persisted_per_workspace(
+    client, auth_headers
+):
+    default_workspace = client.get("/workspaces", headers=auth_headers).json()[0]
+    other_workspace = client.post(
+        "/workspaces",
+        json={"name": "Research"},
+        headers=auth_headers,
+    ).json()
+
+    updated = client.patch(
+        f"/workspaces/{other_workspace['id']}",
+        json={"sort_order": "created_oldest"},
+        headers=auth_headers,
+    )
+    invalid = client.patch(
+        f"/workspaces/{other_workspace['id']}",
+        json={"sort_order": "random"},
+        headers=auth_headers,
+    )
+
+    assert updated.status_code == 200
+    assert updated.json()["sort_order"] == "created_oldest"
+    assert invalid.status_code == 422
+    workspaces = client.get("/workspaces", headers=auth_headers).json()
+    sort_orders = {workspace["id"]: workspace["sort_order"] for workspace in workspaces}
+    assert sort_orders[default_workspace["id"]] == "name_asc"
+    assert sort_orders[other_workspace["id"]] == "created_oldest"
+
+
 def test_collection_routes_preserve_items_and_owner_checks(client, auth_headers):
     collection = client.post(
         "/collections",

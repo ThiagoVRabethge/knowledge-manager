@@ -34,6 +34,7 @@ export default function HomePage() {
     selectWorkspace,
     createWorkspace,
     updateWorkspace,
+    updateWorkspaceSortOrder,
     deleteWorkspace,
     updateTheme,
     workspaceError,
@@ -393,6 +394,10 @@ export default function HomePage() {
     return runAction(() => createCollection(name));
   }, [createCollection, runAction]);
 
+  const handleUpdateSortOrder = useCallback((sortOrder) => {
+    return runAction(() => updateWorkspaceSortOrder(sortOrder));
+  }, [updateWorkspaceSortOrder, runAction]);
+
   const handleDeleteCollection = useCallback(async (id) => {
     return runAction(async () => {
       await deleteCollection(id);
@@ -471,6 +476,8 @@ export default function HomePage() {
         collections={collections}
         workspaces={workspaces}
         activeWorkspace={activeWorkspace}
+        sortOrder={activeWorkspace?.sort_order || "name_asc"}
+        onSortOrderChange={handleUpdateSortOrder}
         onSelectWorkspace={selectWorkspace}
         onCreateWorkspace={createWorkspace}
         onRenameWorkspace={updateWorkspace}

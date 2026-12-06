@@ -805,6 +805,24 @@ html[data-bs-theme="dark"] .btn-close:focus {
   color: #777;
 }
 
+.sidebar-sort-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 14px 12px;
+  color: #929292;
+  font-size: 11px;
+}
+
+.sidebar-sort-control select {
+  min-width: 0;
+  flex: 1 1 auto;
+  border-color: #2d2d2d;
+  background-color: #151515;
+  color: #d0d0d0;
+  font-size: 11px;
+}
+
 .sidebar-scroll {
   min-height: 0;
   flex: 1 1 auto;

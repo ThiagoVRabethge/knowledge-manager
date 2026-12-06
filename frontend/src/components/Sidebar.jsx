@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bookmark,
   FilePlus2,
@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { sortFolderTree, sortItems } from "@/lib/sortItems";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { CreateCollectionDialog } from "./CreateCollectionDialog";
 import { CreateFolderDialog } from "./CreateFolderDialog";
@@ -29,6 +30,8 @@ export function Sidebar({
   collections,
   workspaces,
   activeWorkspace,
+  sortOrder,
+  onSortOrderChange,
   onSelectWorkspace,
   onCreateWorkspace,
   onRenameWorkspace,
@@ -62,6 +65,18 @@ export function Sidebar({
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
+  const sortedTree = useMemo(
+    () => sortFolderTree(tree, sortOrder),
+    [tree, sortOrder]
+  );
+  const sortedSearchResults = useMemo(
+    () => sortItems(searchResults, sortOrder),
+    [searchResults, sortOrder]
+  );
+  const sortedNotes = useMemo(
+    () => sortItems(notes, sortOrder),
+    [notes, sortOrder]
+  );
 
   useEffect(() => {
     if (search.trim().length < 2) {
@@ -108,7 +123,7 @@ export function Sidebar({
     onMobileClose();
   }, [onSelectChat, onMobileClose]);
 
-  const unfiledNotes = notes.filter((note) => !note.folder_id);
+  const unfiledNotes = sortedNotes.filter((note) => !note.folder_id);
   const showingSearch = search.trim().length >= 2;
 
   const content = (
@@ -225,11 +240,28 @@ export function Sidebar({
         {searching && <span className="search-spinner" aria-label="Buscando" />}
       </label>
 
+      <div className="sidebar-sort-control">
+        <label htmlFor="sidebar-sort-order">Ordenar</label>
+        <select
+          id="sidebar-sort-order"
+          className="form-select form-select-sm"
+          value={sortOrder}
+          onChange={(event) => onSortOrderChange(event.target.value)}
+          aria-label="Ordenar pastas e notas"
+        >
+          <option value="name_asc">Nome (A–Z)</option>
+          <option value="created_newest">Criação (mais recente)</option>
+          <option value="created_oldest">Criação (mais antiga)</option>
+          <option value="updated_newest">Modificação (mais recente)</option>
+          <option value="updated_oldest">Modificação (mais antiga)</option>
+        </select>
+      </div>
+
       <div className="sidebar-scroll">
         {showingSearch ? (
           <section className="sidebar-section">
             <div className="sidebar-section-heading">Resultados</div>
-            {searchResults.map((note) => (
+            {sortedSearchResults.map((note) => (
               <div className="sidebar-note-row" key={note.id}>
                 <button
                   type="button"
@@ -245,7 +277,7 @@ export function Sidebar({
                 <MoveItemDialog
                   kind="note"
                   item={note}
-                  tree={tree}
+                  tree={sortedTree}
                   currentParentId={note.folder_id}
                   onMove={onMoveNote}
                   trigger={
@@ -336,7 +368,7 @@ export function Sidebar({
                   }
                 />
               </div>
-              {tree.map((node) => (
+              {sortedTree.map((node) => (
                 <FolderTreeNode
                   key={node.id}
                   node={node}
@@ -350,10 +382,10 @@ export function Sidebar({
                   onDeleteNote={onDeleteNote}
                   onMoveFolder={onMoveFolder}
                   onMoveNote={onMoveNote}
-                  tree={tree}
+                  tree={sortedTree}
                 />
               ))}
-              {tree.length === 0 && (
+              {sortedTree.length === 0 && (
                 <p className="sidebar-empty">Crie uma pasta para organizar suas notas.</p>
               )}
             </section>
@@ -379,7 +411,7 @@ export function Sidebar({
                   <MoveItemDialog
                     kind="note"
                     item={note}
-                    tree={tree}
+                    tree={sortedTree}
                     currentParentId={note.folder_id}
                     onMove={onMoveNote}
                     trigger={

@@ -133,6 +133,32 @@ export function AuthProvider({ children }) {
     return updatedWorkspace;
   }, []);
 
+  const updateWorkspaceSortOrder = useCallback(async (sortOrder) => {
+    const workspaceId = activeWorkspace?.id;
+    if (!workspaceId) {
+      throw new Error("Nenhum espaço de trabalho está selecionado.");
+    }
+
+    const response = await authFetch(`${API_URL}/workspaces/${workspaceId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ sort_order: sortOrder }),
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || "Falha ao salvar a ordenação.");
+    }
+    const updatedWorkspace = await response.json();
+    setWorkspaces((current) =>
+      current.map((workspace) =>
+        workspace.id === workspaceId ? updatedWorkspace : workspace
+      )
+    );
+    setActiveWorkspace((current) =>
+      current?.id === workspaceId ? updatedWorkspace : current
+    );
+    return updatedWorkspace.sort_order;
+  }, [activeWorkspace?.id]);
+
   const updateTheme = useCallback(async (theme) => {
     const response = await authFetch(`${API_URL}/auth/theme`, {
       method: "PATCH",
@@ -195,6 +221,7 @@ export function AuthProvider({ children }) {
         selectWorkspace,
         createWorkspace,
         updateWorkspace,
+        updateWorkspaceSortOrder,
         updateTheme,
         deleteWorkspace,
         login,
