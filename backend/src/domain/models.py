@@ -15,6 +15,7 @@ class User(SQLModel, table=True):
     email: str = Field(index=True, unique=True)
     hashed_password: str
     github_access_token: str | None = Field(default=None, nullable=True)
+    theme: dict[str, str] | None = Field(default=None, sa_type=JSON)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 

@@ -1,6 +1,7 @@
 import { API_URL } from "@/config/apiUrl";
 import { authFetch } from "@/services/authFetch";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { applyTheme } from "@/lib/theme";
 
 const AuthContext = createContext(null);
 const ACTIVE_WORKSPACE_KEY = "active_workspace_id";
@@ -11,6 +12,10 @@ export function AuthProvider({ children }) {
   const [activeWorkspace, setActiveWorkspace] = useState(null);
   const [loading, setLoading] = useState(true);
   const [workspaceError, setWorkspaceError] = useState("");
+
+  useEffect(() => {
+    applyTheme(user?.theme);
+  }, [user?.theme]);
 
   const loadWorkspaces = useCallback(async () => {
     setWorkspaceError("");
@@ -128,6 +133,20 @@ export function AuthProvider({ children }) {
     return updatedWorkspace;
   }, []);
 
+  const updateTheme = useCallback(async (theme) => {
+    const response = await authFetch(`${API_URL}/auth/theme`, {
+      method: "PATCH",
+      body: JSON.stringify(theme),
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || "Falha ao salvar o tema.");
+    }
+    const updatedUser = await response.json();
+    setUser(updatedUser);
+    return updatedUser.theme;
+  }, []);
+
   const deleteWorkspace = useCallback(async (workspaceId) => {
     const response = await authFetch(`${API_URL}/workspaces/${workspaceId}`, {
       method: "DELETE",
@@ -176,6 +195,7 @@ export function AuthProvider({ children }) {
         selectWorkspace,
         createWorkspace,
         updateWorkspace,
+        updateTheme,
         deleteWorkspace,
         login,
         logout,

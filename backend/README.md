@@ -45,6 +45,8 @@ restrições e índices dos modelos para SQLite e PostgreSQL.
 A autenticação de usuários é feita pelo OAuth do GitHub (`POST /auth/github`); não há
 registro ou login por senha. Configure `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET`
 para habilitar a troca do código OAuth.
+`GET /auth/me` retorna as preferências da conta e `PATCH /auth/theme` salva o tema
+pessoal (nome, fonte e cores de destaque, fundo, superfícies e texto).
 
 `GET /workspaces` lista os espaços de trabalho e cria `Meu espaço de trabalho` para
 contas sem nenhum. Use `POST /workspaces` para criar, `PATCH /workspaces/{id}` para

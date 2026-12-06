@@ -35,6 +35,7 @@ export default function HomePage() {
     createWorkspace,
     updateWorkspace,
     deleteWorkspace,
+    updateTheme,
     workspaceError,
     loading: authLoading,
   } = useAuth();
@@ -439,6 +440,8 @@ export default function HomePage() {
         onCreateWorkspace={createWorkspace}
         onRenameWorkspace={updateWorkspace}
         onDeleteWorkspace={deleteWorkspace}
+        theme={user?.theme}
+        onSaveTheme={updateTheme}
         selectedNoteId={selectedNoteId}
         selectedCollectionId={selectedCollectionId}
         chats={chats}

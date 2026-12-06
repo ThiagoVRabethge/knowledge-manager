@@ -18,6 +18,7 @@ import { CreateNoteDialog } from "./CreateNoteDialog";
 import { ExportButton } from "./ExportButton";
 import { FolderTreeNode } from "./FolderTree";
 import { ManageWorkspaceDialog } from "./ManageWorkspaceDialog";
+import { ThemeSettingsDialog } from "./ThemeSettingsDialog";
 import { TemplatesSection } from "./TemplatesSection";
 
 export function Sidebar({
@@ -48,6 +49,8 @@ export function Sidebar({
   onDeleteNote,
   onDeleteCollection,
   onSearch,
+  theme,
+  onSaveTheme,
   mobileOpen,
   onMobileClose,
 }) {
@@ -401,6 +404,7 @@ export function Sidebar({
       </div>
 
       <footer className="sidebar-footer">
+        <ThemeSettingsDialog theme={theme} onSave={onSaveTheme} />
         <ExportButton />
         <span className="sidebar-footer-caption">Somente você tem acesso</span>
       </footer>
