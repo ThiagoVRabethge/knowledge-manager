@@ -43,6 +43,17 @@ export function useFolders() {
     return folder;
   }, [workspaceId]);
 
+  const updateFolder = useCallback(async (id, updates) => {
+    const res = await authFetch(`${API_URL}/folders/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(updates),
+    });
+    if (!res.ok) throw new Error(await getApiErrorMessage(res, "Falha ao mover pasta"));
+    const folder = await res.json();
+    await fetchTree();
+    return folder;
+  }, [fetchTree]);
+
   const deleteFolder = useCallback(async (id) => {
     const res = await authFetch(`${API_URL}/folders/${id}`, {
       method: "DELETE",
@@ -72,6 +83,7 @@ export function useFolders() {
     tree,
     loading,
     createFolder,
+    updateFolder,
     deleteFolder,
     addNoteToFolder,
     removeNoteFromFolder,

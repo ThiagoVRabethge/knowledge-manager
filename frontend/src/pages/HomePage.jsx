@@ -42,6 +42,7 @@ export default function HomePage() {
   const {
     tree,
     createFolder,
+    updateFolder,
     deleteFolder,
     addNoteToFolder,
     removeNoteFromFolder,
@@ -265,6 +266,40 @@ export default function HomePage() {
     });
   }, [createFolder, runAction]);
 
+  const handleMoveNote = useCallback(async (note, folderId) => {
+    const workspaceId = activeWorkspaceId;
+    return runAction(async () => {
+      const updated = await updateNote(note.id, { folder_id: folderId });
+      if (activeWorkspaceIdRef.current !== workspaceId) return false;
+      removeNoteFromFolder(note.id);
+      addNoteToFolder(updated);
+      if (folderId) {
+        setExpandedIds((current) => new Set(current).add(folderId));
+      }
+      if (selectedNoteId === note.id) setCurrentNote(updated);
+      return updated;
+    });
+  }, [
+    updateNote,
+    removeNoteFromFolder,
+    addNoteToFolder,
+    selectedNoteId,
+    activeWorkspaceId,
+    runAction,
+  ]);
+
+  const handleMoveFolder = useCallback(async (folder, parentId) => {
+    const workspaceId = activeWorkspaceId;
+    return runAction(async () => {
+      const updated = await updateFolder(folder.id, { parent_id: parentId });
+      if (activeWorkspaceIdRef.current !== workspaceId) return false;
+      if (parentId) {
+        setExpandedIds((current) => new Set(current).add(parentId));
+      }
+      return updated;
+    });
+  }, [activeWorkspaceId, updateFolder, runAction]);
+
   const handleDeleteFolder = useCallback(async (id) => {
     return runAction(async () => {
       await deleteFolder(id);
@@ -457,6 +492,8 @@ export default function HomePage() {
         onCreateNote={handleCreateNote}
         onCreateCollection={handleCreateCollection}
         onDeleteFolder={handleDeleteFolder}
+        onMoveFolder={handleMoveFolder}
+        onMoveNote={handleMoveNote}
         onDeleteNote={handleDeleteNote}
         onDeleteCollection={handleDeleteCollection}
         onSearch={searchNotes}

@@ -31,6 +31,58 @@ def test_update_note(client, auth_headers):
     assert resp.json()["title"] == "New"
 
 
+def test_move_note_to_another_folder(client, auth_headers):
+    source = client.post(
+        "/folders", json={"name": "Origem"}, headers=auth_headers
+    ).json()
+    destination = client.post(
+        "/folders", json={"name": "Destino"}, headers=auth_headers
+    ).json()
+    note = client.post(
+        "/notes",
+        json={"title": "Nota", "content": "", "folder_id": source["id"]},
+        headers=auth_headers,
+    ).json()
+
+    response = client.patch(
+        f"/notes/{note['id']}",
+        json={"folder_id": destination["id"]},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["folder_id"] == destination["id"]
+
+    moved_to_root = client.patch(
+        f"/notes/{note['id']}",
+        json={"folder_id": None},
+        headers=auth_headers,
+    )
+    assert moved_to_root.status_code == 200
+    assert moved_to_root.json()["folder_id"] is None
+
+
+def test_cannot_move_note_to_another_users_folder(client, auth_headers):
+    note = client.post(
+        "/notes", json={"title": "Nota", "content": ""}, headers=auth_headers
+    ).json()
+    other_headers = create_auth_headers("other@example.com")
+    folder = client.post(
+        "/folders", json={"name": "Privada"}, headers=other_headers
+    ).json()
+
+    response = client.patch(
+        f"/notes/{note['id']}",
+        json={"folder_id": folder["id"]},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 404
+    assert client.get(f"/notes/{note['id']}", headers=auth_headers).json()[
+        "folder_id"
+    ] is None
+
+
 def test_delete_note(client, auth_headers):
     note = client.post(
         "/notes", json={"title": "Del", "content": ""}, headers=auth_headers

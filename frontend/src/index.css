@@ -933,6 +933,20 @@ html[data-bs-theme="dark"] .btn-close:focus {
   color: #858585;
 }
 
+.sidebar-move {
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
+  color: #858585;
+}
+
+.sidebar-move:hover,
+.sidebar-move:focus-visible {
+  border-color: #3b3b3b;
+  background: #222;
+  color: #e5e5e5;
+}
+
 .sidebar-delete:hover,
 .sidebar-delete:focus-visible,
 .folder-delete:hover,

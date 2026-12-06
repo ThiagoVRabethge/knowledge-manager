@@ -4,6 +4,7 @@ import {
   FilePlus2,
   FolderPlus,
   MessageSquareText,
+  MoveRight,
   Plus,
   Search,
   Settings2,
@@ -17,6 +18,7 @@ import { CreateFolderDialog } from "./CreateFolderDialog";
 import { CreateNoteDialog } from "./CreateNoteDialog";
 import { ExportButton } from "./ExportButton";
 import { FolderTreeNode } from "./FolderTree";
+import { MoveItemDialog } from "./MoveItemDialog";
 import { ManageWorkspaceDialog } from "./ManageWorkspaceDialog";
 import { ThemeSettingsDialog } from "./ThemeSettingsDialog";
 import { TemplatesSection } from "./TemplatesSection";
@@ -47,6 +49,8 @@ export function Sidebar({
   onCreateCollection,
   onDeleteFolder,
   onDeleteNote,
+  onMoveFolder,
+  onMoveNote,
   onDeleteCollection,
   onSearch,
   theme,
@@ -238,6 +242,23 @@ export function Sidebar({
                   <span className="sidebar-item-dot" />
                   <span className="sidebar-item-label">{note.title}</span>
                 </button>
+                <MoveItemDialog
+                  kind="note"
+                  item={note}
+                  tree={tree}
+                  currentParentId={note.folder_id}
+                  onMove={onMoveNote}
+                  trigger={
+                    <button
+                      type="button"
+                      className="icon-button sidebar-move"
+                      aria-label={`Mover nota ${note.title}`}
+                      title="Mover nota"
+                    >
+                      <MoveRight size={15} />
+                    </button>
+                  }
+                />
                 <button
                   type="button"
                   className="icon-button sidebar-delete"
@@ -327,6 +348,9 @@ export function Sidebar({
                   onCreateNote={onCreateNote}
                   onDeleteFolder={onDeleteFolder}
                   onDeleteNote={onDeleteNote}
+                  onMoveFolder={onMoveFolder}
+                  onMoveNote={onMoveNote}
+                  tree={tree}
                 />
               ))}
               {tree.length === 0 && (
@@ -352,6 +376,23 @@ export function Sidebar({
                     <span className="sidebar-item-dot" />
                     <span className="sidebar-item-label">{note.title}</span>
                   </button>
+                  <MoveItemDialog
+                    kind="note"
+                    item={note}
+                    tree={tree}
+                    currentParentId={note.folder_id}
+                    onMove={onMoveNote}
+                    trigger={
+                      <button
+                        type="button"
+                        className="icon-button sidebar-move"
+                        aria-label={`Mover nota ${note.title}`}
+                        title="Mover nota"
+                      >
+                        <MoveRight size={15} />
+                      </button>
+                    }
+                  />
                   <button
                     type="button"
                     className="icon-button sidebar-delete"
