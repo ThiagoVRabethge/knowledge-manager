@@ -15,12 +15,14 @@ class User(SQLModel, table=True):
     email: str = Field(index=True, unique=True)
     hashed_password: str
     github_access_token: str | None = Field(default=None, nullable=True)
+    theme: dict[str, str] | None = Field(default=None, sa_type=JSON)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class Workspace(SQLModel, table=True):
     id: str | None = Field(default_factory=generate_uuid, primary_key=True)
     name: str = Field(index=True)
+    sort_order: str = Field(default="name_asc", max_length=32)
     user_id: str = Field(foreign_key="user.id", index=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 

@@ -34,13 +34,16 @@ export default function HomePage() {
     selectWorkspace,
     createWorkspace,
     updateWorkspace,
+    updateWorkspaceSortOrder,
     deleteWorkspace,
+    updateTheme,
     workspaceError,
     loading: authLoading,
   } = useAuth();
   const {
     tree,
     createFolder,
+    updateFolder,
     deleteFolder,
     addNoteToFolder,
     removeNoteFromFolder,
@@ -264,6 +267,40 @@ export default function HomePage() {
     });
   }, [createFolder, runAction]);
 
+  const handleMoveNote = useCallback(async (note, folderId) => {
+    const workspaceId = activeWorkspaceId;
+    return runAction(async () => {
+      const updated = await updateNote(note.id, { folder_id: folderId });
+      if (activeWorkspaceIdRef.current !== workspaceId) return false;
+      removeNoteFromFolder(note.id);
+      addNoteToFolder(updated);
+      if (folderId) {
+        setExpandedIds((current) => new Set(current).add(folderId));
+      }
+      if (selectedNoteId === note.id) setCurrentNote(updated);
+      return updated;
+    });
+  }, [
+    updateNote,
+    removeNoteFromFolder,
+    addNoteToFolder,
+    selectedNoteId,
+    activeWorkspaceId,
+    runAction,
+  ]);
+
+  const handleMoveFolder = useCallback(async (folder, parentId) => {
+    const workspaceId = activeWorkspaceId;
+    return runAction(async () => {
+      const updated = await updateFolder(folder.id, { parent_id: parentId });
+      if (activeWorkspaceIdRef.current !== workspaceId) return false;
+      if (parentId) {
+        setExpandedIds((current) => new Set(current).add(parentId));
+      }
+      return updated;
+    });
+  }, [activeWorkspaceId, updateFolder, runAction]);
+
   const handleDeleteFolder = useCallback(async (id) => {
     return runAction(async () => {
       await deleteFolder(id);
@@ -357,6 +394,10 @@ export default function HomePage() {
     return runAction(() => createCollection(name));
   }, [createCollection, runAction]);
 
+  const handleUpdateSortOrder = useCallback((sortOrder) => {
+    return runAction(() => updateWorkspaceSortOrder(sortOrder));
+  }, [updateWorkspaceSortOrder, runAction]);
+
   const handleDeleteCollection = useCallback(async (id) => {
     return runAction(async () => {
       await deleteCollection(id);
@@ -435,10 +476,14 @@ export default function HomePage() {
         collections={collections}
         workspaces={workspaces}
         activeWorkspace={activeWorkspace}
+        sortOrder={activeWorkspace?.sort_order || "name_asc"}
+        onSortOrderChange={handleUpdateSortOrder}
         onSelectWorkspace={selectWorkspace}
         onCreateWorkspace={createWorkspace}
         onRenameWorkspace={updateWorkspace}
         onDeleteWorkspace={deleteWorkspace}
+        theme={user?.theme}
+        onSaveTheme={updateTheme}
         selectedNoteId={selectedNoteId}
         selectedCollectionId={selectedCollectionId}
         chats={chats}
@@ -454,6 +499,8 @@ export default function HomePage() {
         onCreateNote={handleCreateNote}
         onCreateCollection={handleCreateCollection}
         onDeleteFolder={handleDeleteFolder}
+        onMoveFolder={handleMoveFolder}
+        onMoveNote={handleMoveNote}
         onDeleteNote={handleDeleteNote}
         onDeleteCollection={handleDeleteCollection}
         onSearch={searchNotes}

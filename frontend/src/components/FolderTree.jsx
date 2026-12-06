@@ -4,11 +4,13 @@ import {
   FilePlus2,
   Folder,
   FolderPlus,
+  MoveRight,
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { CreateFolderDialog } from "./CreateFolderDialog";
 import { CreateNoteDialog } from "./CreateNoteDialog";
+import { MoveItemDialog } from "./MoveItemDialog";
 
 export function FolderTreeNode({
   node,
@@ -21,6 +23,9 @@ export function FolderTreeNode({
   onCreateNote,
   onDeleteFolder,
   onDeleteNote,
+  onMoveFolder,
+  onMoveNote,
+  tree,
 }) {
   const children = node.children || [];
   const notes = node.notes || [];
@@ -53,6 +58,23 @@ export function FolderTreeNode({
           {node.name}
         </button>
         <div className="folder-row-actions">
+          <MoveItemDialog
+            kind="folder"
+            item={node}
+            tree={tree}
+            currentParentId={node.parent_id}
+            onMove={onMoveFolder}
+            trigger={
+              <button
+                type="button"
+                className="icon-button folder-action"
+                title="Mover pasta"
+                aria-label={`Mover pasta ${node.name}`}
+              >
+                <MoveRight size={15} />
+              </button>
+            }
+          />
           <CreateFolderDialog
             parentId={node.id}
             onCreate={onCreateFolder}
@@ -108,6 +130,9 @@ export function FolderTreeNode({
               onCreateNote={onCreateNote}
               onDeleteFolder={onDeleteFolder}
               onDeleteNote={onDeleteNote}
+              onMoveFolder={onMoveFolder}
+              onMoveNote={onMoveNote}
+              tree={tree}
             />
           ))}
           {notes.map((note) => (
@@ -123,6 +148,23 @@ export function FolderTreeNode({
                 <span className="sidebar-item-dot" />
                 <span className="sidebar-item-label">{note.title}</span>
               </button>
+              <MoveItemDialog
+                kind="note"
+                item={note}
+                tree={tree}
+                currentParentId={note.folder_id}
+                onMove={onMoveNote}
+                trigger={
+                  <button
+                    type="button"
+                    className="icon-button sidebar-move"
+                    aria-label={`Mover nota ${note.title}`}
+                    title="Mover nota"
+                  >
+                    <MoveRight size={15} />
+                  </button>
+                }
+              />
               <button
                 type="button"
                 className="icon-button sidebar-delete"
