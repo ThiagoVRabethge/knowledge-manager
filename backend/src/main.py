@@ -26,17 +26,7 @@ app.middleware("http")(rate_limit_mutating_requests)
 async def validate_mutating_request_origin(request: Request, call_next):
     if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
         origin = request.headers.get("origin")
-        authorization = request.headers.get("authorization")
         if origin and origin not in settings.cors_origins_list:
-            return JSONResponse(
-                status_code=403,
-                content={"detail": "Origin not allowed"},
-            )
-        if (
-            request.cookies.get(settings.cookie_name)
-            and not authorization
-            and origin not in settings.cors_origins_list
-        ):
             return JSONResponse(
                 status_code=403,
                 content={"detail": "Origin not allowed"},
@@ -47,7 +37,7 @@ async def validate_mutating_request_origin(request: Request, call_next):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

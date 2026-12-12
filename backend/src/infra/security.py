@@ -112,13 +112,11 @@ def get_current_user(
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    token = None
     auth_header = request.headers.get("Authorization")
-    if auth_header and auth_header.startswith("Bearer "):
-        token = auth_header.split(" ")[1]
-    else:
-        token = request.cookies.get(settings.cookie_name) if request.cookies else None
+    if not auth_header or not auth_header.startswith("Bearer "):
+        raise credentials_exception
 
+    token = auth_header.removeprefix("Bearer ").strip()
     if not token:
         raise credentials_exception
 

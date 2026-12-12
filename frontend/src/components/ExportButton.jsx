@@ -1,12 +1,11 @@
 import { Button } from "@/components/Button";
 import { API_URL } from "@/config/apiUrl";
+import { authFetch } from "@/services/authFetch";
 import { Download } from "lucide-react";
 
 export function ExportButton() {
   const handleExport = async () => {
-    const res = await fetch(`${API_URL}/export/markdown`, {
-      credentials: "include",
-    });
+    const res = await authFetch(`${API_URL}/export/markdown`);
 
     const blob = await res.blob();
 

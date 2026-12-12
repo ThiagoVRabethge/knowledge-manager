@@ -1,5 +1,5 @@
 import { API_URL } from "@/config/apiUrl";
-import { authFetch } from "@/services/authFetch";
+import { AUTH_TOKEN_STORAGE_KEY, authFetch } from "@/services/authFetch";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { applyTheme } from "@/lib/theme";
 
@@ -32,9 +32,19 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (!sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY)) {
+      setLoading(false);
+      return;
+    }
+
     authFetch(`${API_URL}/auth/me`)
       .then((r) => {
-        if (!r.ok) throw new Error("Invalid token");
+        if (!r.ok) {
+          if (r.status === 401) {
+            sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+          }
+          throw new Error("Invalid token");
+        }
         return r.json();
       })
       .then(async (data) => {
@@ -53,11 +63,12 @@ export function AuthProvider({ children }) {
 
   const login = async (code, state) => {
     setLoading(true);
+    sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
     try {
       const res = await fetch(`${API_URL}/auth/github`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
+        credentials: "omit",
         body: JSON.stringify({ code, state }),
       });
       if (!res.ok) {
@@ -66,6 +77,10 @@ export function AuthProvider({ children }) {
       }
 
       const data = await res.json();
+      if (!data.access_token || data.token_type !== "bearer") {
+        throw new Error("Invalid login response");
+      }
+      sessionStorage.setItem(AUTH_TOKEN_STORAGE_KEY, data.access_token);
       const meRes = await authFetch(`${API_URL}/auth/me`);
       if (!meRes.ok) throw new Error("Failed to fetch user");
       const userData = await meRes.json();
@@ -76,6 +91,7 @@ export function AuthProvider({ children }) {
         setWorkspaceError(error.message);
       }
     } catch (error) {
+      sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
       setUser(null);
       throw error;
     } finally {
@@ -197,6 +213,7 @@ export function AuthProvider({ children }) {
     }
 
     localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
+    sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
     setUser(null);
     setWorkspaces([]);
     setActiveWorkspace(null);

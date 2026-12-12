@@ -16,7 +16,6 @@ export function GithubSyncButton() {
       const res = await authFetch(`${API_URL}/sync/github`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ code, state }),
       });
       if (!res.ok) throw new Error("Sync failed");

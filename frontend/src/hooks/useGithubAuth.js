@@ -14,7 +14,7 @@ export function useGithubAuth() {
       const stateResponse = await fetch(`${API_URL}/auth/oauth/state`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
+        credentials: "omit",
         body: JSON.stringify({ purpose: "login" }),
       });
       if (!stateResponse.ok) throw new Error("Falha ao iniciar login");

@@ -6,7 +6,7 @@ from src.infra.security import decrypt_secret, encrypt_secret, verify_password
 from src.main import app
 
 
-def test_github_login_creates_user_and_cookie(client, monkeypatch):
+def test_github_login_returns_bearer_token_without_cookie(client, monkeypatch):
     monkeypatch.setattr(
         "src.services.auth.github_login_service.exchange_github_code_service",
         lambda code: "github-token",
@@ -26,11 +26,10 @@ def test_github_login_creates_user_and_cookie(client, monkeypatch):
     )
 
     assert response.status_code == 200
-    assert response.json() == {"ok": True}
-    assert "access_token" not in response.text
-    assert response.headers["set-cookie"].startswith("access_token=")
-    assert "HttpOnly" in response.headers["set-cookie"]
-    assert "Max-Age=" in response.headers["set-cookie"]
+    assert response.json()["access_token"]
+    assert response.json()["token_type"] == "bearer"
+    assert "set-cookie" not in response.headers
+    assert response.headers["cache-control"] == "no-store"
     session_generator = app.dependency_overrides[get_session]()
     session = next(session_generator)
     user = session.exec(select(User)).one()
@@ -65,7 +64,6 @@ def test_github_login_updates_existing_github_token(client, monkeypatch):
     second = client.post(
         "/auth/github",
         json={"code": "second", "state": second_state},
-        headers={"Origin": "http://localhost:5173"},
     )
 
     assert first.status_code == second.status_code == 200
@@ -94,7 +92,23 @@ def test_me_unauthenticated(client):
     assert response.status_code == 401
 
 
-def test_auth_cookie_is_accepted_and_rejects_disallowed_origin(client, monkeypatch):
+def test_cors_preflight_allows_bearer_without_credentials(client):
+    response = client.options(
+        "/auth/me",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert "authorization" in response.headers["access-control-allow-headers"].lower()
+    assert response.headers.get("access-control-allow-credentials") != "true"
+
+
+def test_bearer_auth_ignores_cookie_and_rejects_disallowed_origin(client, monkeypatch):
     monkeypatch.setattr(
         "src.services.auth.github_login_service.exchange_github_code_service",
         lambda code: "github-token",
@@ -113,23 +127,37 @@ def test_auth_cookie_is_accepted_and_rejects_disallowed_origin(client, monkeypat
         json={"code": "oauth-code", "state": state},
     )
     assert login.status_code == 200
-    set_cookie = login.headers["set-cookie"]
-    assert "access_token=" in set_cookie
-    cookie_value = set_cookie.split("access_token=", 1)[1].split(";", 1)[0]
-    client.cookies.set("access_token", cookie_value)
+    token = login.json()["access_token"]
+    auth_headers = {"Authorization": f"Bearer {token}"}
 
-    me = client.get("/auth/me")
+    me = client.get("/auth/me", headers=auth_headers)
     assert me.status_code == 200
     assert me.json()["email"] == "cookie@example.com"
 
-    missing_origin = client.post("/auth/logout")
-    assert missing_origin.status_code == 403
+    cookie_auth = client.get(
+        "/auth/me",
+        headers={"Cookie": f"access_token={token}"},
+    )
+    assert cookie_auth.status_code == 401
 
     disallowed = client.post(
         "/auth/logout",
-        headers={"Origin": "https://attacker.example"},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Origin": "https://attacker.example",
+        },
     )
     assert disallowed.status_code == 403
+
+    logout = client.post(
+        "/auth/logout",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Origin": "http://localhost:5173",
+        },
+    )
+    assert logout.status_code == 200
+    assert "set-cookie" not in logout.headers
 
 
 def test_verify_password_rejects_malformed_hash():

@@ -18,9 +18,6 @@ SQLite é o banco padrão no desenvolvimento. O schema é controlado por migraç
 Configure `ENVIRONMENT=production`, `DATABASE_URL` apontando para PostgreSQL e `SECRET_KEY`
 com um segredo aleatório de pelo menos 32 caracteres. A aplicação rejeita configurações
 de produção que usem SQLite ou a chave de desenvolvimento.
-Em produção, `COOKIE_SAMESITE` assume `none` para permitir autenticação entre sites
-(frontend e API em domínios distintos); isso exige `COOKIE_SECURE=true`, também
-validado pela aplicação. Um valor explicitamente configurado continua sendo respeitado.
 Configure `CORS_ORIGINS` com a origem HTTPS exata do frontend.
 
 Execute as migrações antes de iniciar os workers:
@@ -47,8 +44,10 @@ apontar para `src.main:app`. A revisão inicial Alembic declara explicitamente a
 restrições e índices dos modelos para SQLite e PostgreSQL.
 
 A autenticação de usuários é feita pelo OAuth do GitHub (`POST /auth/github`); não há
-registro ou login por senha. Configure `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET`
-para habilitar a troca do código OAuth.
+registro ou login por senha. A API retorna um token Bearer, que o frontend mantém em
+`sessionStorage` e envia no cabeçalho `Authorization`. A autenticação não usa cookies;
+fechar a aba encerra a sessão no navegador. Configure `GITHUB_CLIENT_ID` e
+`GITHUB_CLIENT_SECRET` para habilitar a troca do código OAuth.
 `GET /auth/me` retorna as preferências da conta e `PATCH /auth/theme` salva o tema
 pessoal (nome, fonte e cores de destaque, fundo, superfícies e texto).
 
