@@ -1,4 +1,5 @@
 import re
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
@@ -6,7 +7,10 @@ from sqlalchemy import delete
 from sqlmodel import Session, select
 
 from src.domain.models import AIChat, AIChatMessage, Folder, Note
-from src.services.ai.ai_chat_completion_service import ai_chat_completion_service
+from src.services.ai.ai_chat_completion_service import (
+    ai_chat_completion_service,
+    stream_ai_chat_completion_service,
+)
 
 MAX_CONTEXT_CHARS = 24000
 MAX_NOTE_CONTENT_CHARS = 4500
@@ -259,3 +263,100 @@ async def send_ai_chat_message_service(
     return _chat_detail_payload(
         chat, [*existing_messages, user_message, assistant_message]
     )
+
+
+async def stream_ai_chat_message_service(
+    session: Session,
+    chat_id: str,
+    user_id: str,
+    workspace_id: str,
+    content: str,
+) -> AsyncIterator[dict]:
+    chat = get_ai_chat_service(session, chat_id, user_id, workspace_id)
+    existing_messages = list(
+        session.exec(
+            select(AIChatMessage)
+            .where(
+                AIChatMessage.chat_id == chat.id,
+                AIChatMessage.user_id == user_id,
+                AIChatMessage.workspace_id == workspace_id,
+            )
+            .order_by(AIChatMessage.created_at, AIChatMessage.id)
+        ).all()
+    )
+    folders = list(
+        session.exec(
+            select(Folder).where(
+                Folder.user_id == user_id,
+                Folder.workspace_id == workspace_id,
+            )
+        ).all()
+    )
+    notes = list(
+        session.exec(
+            select(Note).where(
+                Note.user_id == user_id,
+                Note.workspace_id == workspace_id,
+            )
+        ).all()
+    )
+    context = _build_workspace_context(folders, notes, content)
+    history = [
+        {"role": message.role, "content": message.content}
+        for message in existing_messages[-HISTORY_MESSAGE_COUNT:]
+    ]
+
+    message_time = datetime.now(UTC)
+    user_message = AIChatMessage(
+        chat_id=chat.id,
+        user_id=user_id,
+        workspace_id=workspace_id,
+        role="user",
+        content=content,
+        created_at=message_time,
+    )
+    session.add(user_message)
+    if not existing_messages:
+        chat.title = content[:80].strip() or "Nova conversa"
+    session.add(chat)
+    session.commit()
+
+    answer_parts: list[str] = []
+    try:
+        async for text in stream_ai_chat_completion_service(history, content, context):
+            answer_parts.append(text)
+            yield {"type": "chunk", "text": text}
+    except HTTPException as error:
+        yield {"type": "error", "message": str(error.detail)}
+        return
+
+    answer = "".join(answer_parts).strip()
+    if not answer:
+        yield {
+            "type": "error",
+            "message": "O provedor de IA retornou uma resposta vazia.",
+        }
+        return
+
+    assistant_message = AIChatMessage(
+        chat_id=chat.id,
+        user_id=user_id,
+        workspace_id=workspace_id,
+        role="assistant",
+        content=answer,
+        actions=[],
+        created_at=message_time + timedelta(microseconds=1),
+    )
+    session.add(assistant_message)
+    chat.updated_at = assistant_message.created_at
+    session.add(chat)
+    session.commit()
+    session.refresh(chat)
+    session.refresh(user_message)
+    session.refresh(assistant_message)
+    yield {
+        "type": "done",
+        "detail": _chat_detail_payload(
+            chat, [*existing_messages, user_message, assistant_message]
+        ),
+    }
