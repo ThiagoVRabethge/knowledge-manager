@@ -39,12 +39,30 @@ def upload_image_service(
             detail=f"File too large. Maximum size: {MAX_IMAGE_SIZE // (1024 * 1024)}MB",
         )
 
+    if content.startswith(b"\xff\xd8\xff"):
+        detected_mime = "image/jpeg"
+    elif content.startswith(b"\x89PNG\r\n\x1a\n"):
+        detected_mime = "image/png"
+    elif content.startswith((b"GIF87a", b"GIF89a")):
+        detected_mime = "image/gif"
+    elif (
+        len(content) >= 12 and content.startswith(b"RIFF") and content[8:12] == b"WEBP"
+    ):
+        detected_mime = "image/webp"
+    else:
+        detected_mime = None
+    if detected_mime is None or detected_mime != file.content_type:
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file content does not match an allowed image type",
+        )
+
     # Encode content as base64
     base64_data = base64.b64encode(content).decode("utf-8")
 
     # Generate unique filename with original extension
     original_filename = file.filename or "image"
-    
+
     # Create database record with base64 data
     image = NoteImage(
         note_id=note_id,

@@ -138,13 +138,18 @@ class AIChatMessage(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+class RateLimitHit(SQLModel, table=True):
+    id: str | None = Field(default_factory=generate_uuid, primary_key=True)
+    key: str = Field(index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC), index=True)
+
+
 # Allowed image MIME types for upload
 ALLOWED_IMAGE_MIME_TYPES = {
     "image/jpeg",
     "image/png",
     "image/gif",
     "image/webp",
-    "image/svg+xml",
 }
 
 # Maximum file size per image: 10MB

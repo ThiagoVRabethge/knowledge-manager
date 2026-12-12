@@ -38,6 +38,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
+        if self.cookie_samesite.lower() not in {"lax", "strict", "none"}:
+            raise ValueError("COOKIE_SAMESITE must be lax, strict, or none")
+        if self.cookie_samesite.lower() == "none" and not self.cookie_secure:
+            raise ValueError("COOKIE_SAMESITE=none requires COOKIE_SECURE=true")
         if self.environment == "production":
             if (
                 self.secret_key
@@ -48,6 +52,12 @@ class Settings(BaseSettings):
                 ("postgresql://", "postgresql+psycopg://")
             ):
                 raise ValueError("DATABASE_URL must use PostgreSQL in production")
+            if not self.cookie_secure:
+                raise ValueError("COOKIE_SECURE must be true in production")
+            if not self.cors_origins_list or any(
+                origin.startswith("http://") for origin in self.cors_origins_list
+            ):
+                raise ValueError("CORS origins must use HTTPS in production")
         return self
 
 

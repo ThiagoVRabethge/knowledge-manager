@@ -50,9 +50,32 @@ def test_production_accepts_postgresql_with_configured_secret():
         environment="production",
         database_url="postgresql://user:pass@localhost/db",
         secret_key="production-secret-key-that-is-at-least-32-chars",
+        cookie_secure=True,
+        cors_origins="https://app.example.com",
     )
 
     assert settings.environment == "production"
+
+
+def test_production_rejects_insecure_cookie():
+    with pytest.raises(ValidationError, match="COOKIE_SECURE"):
+        Settings(
+            _env_file=None,
+            environment="production",
+            database_url="postgresql://user:pass@localhost/db",
+            secret_key="production-secret-key-that-is-at-least-32-chars",
+            cookie_secure=False,
+            cors_origins="https://app.example.com",
+        )
+
+
+def test_cookie_samesite_none_requires_secure():
+    with pytest.raises(ValidationError, match="COOKIE_SECURE"):
+        Settings(
+            _env_file=None,
+            cookie_samesite="none",
+            cookie_secure=False,
+        )
 
 
 def test_postgresql_url_selects_installed_psycopg_driver():

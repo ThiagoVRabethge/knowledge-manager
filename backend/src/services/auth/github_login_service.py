@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from sqlmodel import Session
 
 from src.domain.models import User
-from src.infra.security import create_access_token, get_password_hash
+from src.infra.security import create_access_token, encrypt_secret, get_password_hash
 from src.infra.settings import settings
 from src.repositories.users.create_user_repository import create_user_repository
 from src.repositories.users.get_user_by_email_repository import (
@@ -41,11 +41,11 @@ def github_login_service(session: Session, code: str) -> Token:
         user = User(
             email=email,
             hashed_password=get_password_hash(secrets.token_urlsafe(32)),
-            github_access_token=access_token,
+            github_access_token=encrypt_secret(access_token),
         )
         user = create_user_repository(session, user)
     else:
-        user.github_access_token = access_token
+        user.github_access_token = encrypt_secret(access_token)
         user = update_user_repository(session, user)
 
     token = create_access_token(

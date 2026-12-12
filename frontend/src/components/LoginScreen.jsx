@@ -10,14 +10,23 @@ export function LoginScreen() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const handleOAuthError = (event) => {
+      setError(event.detail || "Falha ao iniciar login");
+    };
+    window.addEventListener("github-oauth-error", handleOAuthError);
+    return () => window.removeEventListener("github-oauth-error", handleOAuthError);
+  }, []);
+
+  useEffect(() => {
     if (window.opener) return;
 
-    const code = getCodeFromUrl();
-    if (!code) return;
+    const oauth = getCodeFromUrl();
+    if (!oauth) return;
+    const { code, state } = oauth;
     clearCodeFromUrl();
     setLoading(true);
     setError("");
-    login(code)
+    login(code, state)
       .catch((err) => setError(err.message || "Falha no login com GitHub"))
       .finally(() => setLoading(false));
   }, [getCodeFromUrl, clearCodeFromUrl, login]);

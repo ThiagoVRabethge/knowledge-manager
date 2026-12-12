@@ -11,10 +11,14 @@ document.documentElement.classList.remove("light");
 document.documentElement.classList.add("dark");
 
 const params = new URLSearchParams(window.location.search);
-if (window.opener && params.get("state") === "knowledge-sync" && params.get("code")) {
+if (window.opener && params.get("state") && params.get("code")) {
   window.opener.postMessage(
-    { type: "GITHUB_SYNC_CODE", code: params.get("code") },
-    "*"
+    {
+      type: "GITHUB_SYNC_CODE",
+      code: params.get("code"),
+      state: params.get("state"),
+    },
+    window.location.origin
   );
   window.close();
 }
