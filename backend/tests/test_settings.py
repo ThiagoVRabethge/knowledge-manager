@@ -57,6 +57,33 @@ def test_production_accepts_postgresql_with_configured_secret():
     assert settings.environment == "production"
 
 
+def test_production_environment_defaults_to_cross_site_cookie(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@localhost/db")
+    monkeypatch.setenv("SECRET_KEY", "production-secret-key-that-is-at-least-32-chars")
+    monkeypatch.setenv("COOKIE_SECURE", "true")
+    monkeypatch.setenv("CORS_ORIGINS", "https://app.example.com")
+    monkeypatch.delenv("COOKIE_SAMESITE", raising=False)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.cookie_samesite == "none"
+
+
+def test_production_can_override_cookie_samesite():
+    settings = Settings(
+        _env_file=None,
+        environment="production",
+        database_url="postgresql://user:pass@localhost/db",
+        secret_key="production-secret-key-that-is-at-least-32-chars",
+        cookie_secure=True,
+        cookie_samesite="lax",
+        cors_origins="https://app.example.com",
+    )
+
+    assert settings.cookie_samesite == "lax"
+
+
 def test_production_rejects_insecure_cookie():
     with pytest.raises(ValidationError, match="COOKIE_SECURE"):
         Settings(

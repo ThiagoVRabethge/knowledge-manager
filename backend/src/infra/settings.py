@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -36,12 +36,19 @@ class Settings(BaseSettings):
             origin.strip() for origin in self.cors_origins.split(",") if origin.strip()
         ]
 
+    @model_validator(mode="before")
+    @classmethod
+    def default_production_cookie_samesite(cls, data: Any) -> Any:
+        if (
+            isinstance(data, dict)
+            and data.get("environment") == "production"
+            and "cookie_samesite" not in data
+        ):
+            return {**data, "cookie_samesite": "none"}
+        return data
+
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
-        if self.cookie_samesite.lower() not in {"lax", "strict", "none"}:
-            raise ValueError("COOKIE_SAMESITE must be lax, strict, or none")
-        if self.cookie_samesite.lower() == "none" and not self.cookie_secure:
-            raise ValueError("COOKIE_SAMESITE=none requires COOKIE_SECURE=true")
         if self.environment == "production":
             if (
                 self.secret_key
@@ -58,6 +65,10 @@ class Settings(BaseSettings):
                 origin.startswith("http://") for origin in self.cors_origins_list
             ):
                 raise ValueError("CORS origins must use HTTPS in production")
+        if self.cookie_samesite.lower() not in {"lax", "strict", "none"}:
+            raise ValueError("COOKIE_SAMESITE must be lax, strict, or none")
+        if self.cookie_samesite.lower() == "none" and not self.cookie_secure:
+            raise ValueError("COOKIE_SAMESITE=none requires COOKIE_SECURE=true")
         return self
 
 

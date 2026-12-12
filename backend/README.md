@@ -18,6 +18,10 @@ SQLite é o banco padrão no desenvolvimento. O schema é controlado por migraç
 Configure `ENVIRONMENT=production`, `DATABASE_URL` apontando para PostgreSQL e `SECRET_KEY`
 com um segredo aleatório de pelo menos 32 caracteres. A aplicação rejeita configurações
 de produção que usem SQLite ou a chave de desenvolvimento.
+Em produção, `COOKIE_SAMESITE` assume `none` para permitir autenticação entre sites
+(frontend e API em domínios distintos); isso exige `COOKIE_SECURE=true`, também
+validado pela aplicação. Um valor explicitamente configurado continua sendo respeitado.
+Configure `CORS_ORIGINS` com a origem HTTPS exata do frontend.
 
 Execute as migrações antes de iniciar os workers:
 

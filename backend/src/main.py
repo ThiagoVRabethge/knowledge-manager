@@ -35,7 +35,6 @@ async def validate_mutating_request_origin(request: Request, call_next):
         if (
             request.cookies.get(settings.cookie_name)
             and not authorization
-            and origin
             and origin not in settings.cors_origins_list
         ):
             return JSONResponse(

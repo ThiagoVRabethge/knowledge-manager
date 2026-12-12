@@ -65,6 +65,7 @@ def test_github_login_updates_existing_github_token(client, monkeypatch):
     second = client.post(
         "/auth/github",
         json={"code": "second", "state": second_state},
+        headers={"Origin": "http://localhost:5173"},
     )
 
     assert first.status_code == second.status_code == 200
@@ -120,6 +121,9 @@ def test_auth_cookie_is_accepted_and_rejects_disallowed_origin(client, monkeypat
     me = client.get("/auth/me")
     assert me.status_code == 200
     assert me.json()["email"] == "cookie@example.com"
+
+    missing_origin = client.post("/auth/logout")
+    assert missing_origin.status_code == 403
 
     disallowed = client.post(
         "/auth/logout",
