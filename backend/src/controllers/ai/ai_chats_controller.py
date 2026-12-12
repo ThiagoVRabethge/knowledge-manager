@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+
 from sqlmodel import Session
 
 from src.domain.models import AIChat, Note
@@ -15,6 +17,7 @@ from src.services.ai.ai_chat_service import (
     get_ai_chat_detail_service,
     list_ai_chats_service,
     send_ai_chat_message_service,
+    stream_ai_chat_message_service,
 )
 
 
@@ -52,6 +55,19 @@ async def send_ai_chat_message_controller(
     return await send_ai_chat_message_service(
         session, chat_id, user_id, workspace_id, content
     )
+
+
+async def stream_ai_chat_message_controller(
+    session: Session,
+    chat_id: str,
+    user_id: str,
+    workspace_id: str,
+    content: str,
+) -> AsyncIterator[dict]:
+    async for event in stream_ai_chat_message_service(
+        session, chat_id, user_id, workspace_id, content
+    ):
+        yield event
 
 
 def save_ai_message_as_note_controller(

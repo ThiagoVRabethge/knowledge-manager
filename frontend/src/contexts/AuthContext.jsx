@@ -32,12 +32,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem("access_token");
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-
     authFetch(`${API_URL}/auth/me`)
       .then((r) => {
         if (!r.ok) throw new Error("Invalid token");
@@ -52,19 +46,19 @@ export function AuthProvider({ children }) {
         }
       })
       .catch(() => {
-        localStorage.removeItem("access_token");
         setUser(null);
       })
       .finally(() => setLoading(false));
   }, [loadWorkspaces]);
 
-  const login = async (code) => {
+  const login = async (code, state) => {
     setLoading(true);
     try {
       const res = await fetch(`${API_URL}/auth/github`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
+        credentials: "include",
+        body: JSON.stringify({ code, state }),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -72,7 +66,6 @@ export function AuthProvider({ children }) {
       }
 
       const data = await res.json();
-      localStorage.setItem("access_token", data.access_token);
       const meRes = await authFetch(`${API_URL}/auth/me`);
       if (!meRes.ok) throw new Error("Failed to fetch user");
       const userData = await meRes.json();
@@ -83,7 +76,6 @@ export function AuthProvider({ children }) {
         setWorkspaceError(error.message);
       }
     } catch (error) {
-      localStorage.removeItem("access_token");
       setUser(null);
       throw error;
     } finally {
@@ -204,7 +196,6 @@ export function AuthProvider({ children }) {
       console.error("Logout failed", e);
     }
 
-    localStorage.removeItem("access_token");
     localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
     setUser(null);
     setWorkspaces([]);

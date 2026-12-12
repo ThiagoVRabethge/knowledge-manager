@@ -1,4 +1,8 @@
+import json
+
 from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import StreamingResponse
 from sqlmodel import Session
 
 from src.controllers.ai.ai_chats_controller import (
@@ -10,6 +14,7 @@ from src.controllers.ai.ai_chats_controller import (
     reject_ai_chat_action_controller,
     save_ai_message_as_note_controller,
     send_ai_chat_message_controller,
+    stream_ai_chat_message_controller,
 )
 from src.domain.models import User, Workspace
 from src.infra.database import get_session
@@ -65,6 +70,40 @@ async def send_ai_chat_message_route(
 ) -> dict:
     return await send_ai_chat_message_controller(
         session, chat_id, user.id, workspace.id, data.content
+    )
+
+
+@router.post("/{chat_id}/messages/stream")
+async def stream_ai_chat_message_route(
+    chat_id: str,
+    data: AIChatMessageCreate,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+    workspace: Workspace = Depends(get_current_workspace),
+) -> StreamingResponse:
+    async def event_stream():
+        async for event in stream_ai_chat_message_controller(
+            session, chat_id, user.id, workspace.id, data.content
+        ):
+            event_type = event["type"]
+            payload = (
+                {"text": event["text"]}
+                if event_type == "chunk"
+                else (
+                    {"detail": jsonable_encoder(event["detail"])}
+                    if event_type == "done"
+                    else {"message": event["message"]}
+                )
+            )
+            yield (
+                f"event: {event_type}\n"
+                f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            )
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
 

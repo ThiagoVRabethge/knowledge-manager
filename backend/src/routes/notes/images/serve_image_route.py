@@ -1,4 +1,5 @@
 import base64
+import binascii
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
@@ -34,8 +35,21 @@ def serve_image_route(
         raise HTTPException(status_code=404, detail="Image not found")
 
     # Return image data as base64
+    try:
+        content = base64.b64decode(image.data, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=404, detail="Image not found") from None
+
+    safe_filename = "".join(
+        character if character.isascii() and character.isalnum() else "-"
+        for character in image.original_filename
+    ).strip("-")
+    safe_filename = safe_filename or "image"
     return Response(
-        content=base64.b64decode(image.data),
+        content=content,
         media_type=image.content_type,
-        headers={"Content-Disposition": f"inline; filename={image.original_filename}"}
+        headers={
+            "Content-Disposition": f'inline; filename="{safe_filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )

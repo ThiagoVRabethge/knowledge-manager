@@ -8,8 +8,11 @@ export function useGithubPopup() {
     const state = params.get("state");
     const code = params.get("code");
 
-    if (state === "knowledge-sync" && code) {
-      window.opener.postMessage({ type: "GITHUB_SYNC_CODE", code }, "*");
+    if (state && code) {
+      window.opener.postMessage(
+        { type: "GITHUB_SYNC_CODE", code, state },
+        window.location.origin
+      );
       window.close();
     }
   }, []);

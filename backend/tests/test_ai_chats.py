@@ -115,3 +115,32 @@ def test_ai_chats_are_isolated_by_user(client):
     response = client.get(f"/ai/chats/{chat['id']}", headers=other_headers)
 
     assert response.status_code == 404
+
+
+def test_ai_chat_stream_returns_chunks_and_persists_answer(
+    client, auth_headers, monkeypatch
+):
+    async def fake_stream(history, message, workspace_context):
+        yield "Resposta "
+        yield "em partes."
+
+    monkeypatch.setattr(
+        "src.services.ai.ai_chat_service.stream_ai_chat_completion_service",
+        fake_stream,
+    )
+    chat = client.post("/ai/chats", headers=auth_headers).json()
+
+    response = client.post(
+        f"/ai/chats/{chat['id']}/messages/stream",
+        json={"content": "Explique o resumo"},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    assert "event: chunk" in response.text
+    assert "Resposta " in response.text
+    assert "em partes." in response.text
+    assert "event: done" in response.text
+
+    saved_chat = client.get(f"/ai/chats/{chat['id']}", headers=auth_headers).json()
+    assert saved_chat["messages"][-1]["content"] == "Resposta em partes."

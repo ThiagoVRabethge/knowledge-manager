@@ -325,13 +325,21 @@ def test_github_sync_status_and_required_arguments(client, auth_headers, monkeyp
         "src.controllers.sync.get_github_status_controller.get_github_sync_status_service",
         lambda access_token: {"synced": False, "repo_exists": False},
     )
+    monkeypatch.setattr(
+        "src.controllers.sync.get_github_status_controller.exchange_github_code_service",
+        lambda code: "github-token",
+    )
 
     missing_arguments = client.post("/sync/github", json={}, headers=auth_headers)
     assert missing_arguments.status_code == 400
-    assert missing_arguments.json()["detail"] == "GitHub access_token or code required"
+    assert missing_arguments.json()["detail"] == "GitHub OAuth code required"
 
+    state = client.post(
+        "/sync/github/oauth/state",
+        headers=auth_headers,
+    ).json()["state"]
     status = client.get(
-        "/sync/github/status?access_token=github-token",
+        f"/sync/github/status?code=oauth-code&state={state}",
         headers=auth_headers,
     )
     assert status.status_code == 200
@@ -346,9 +354,13 @@ def test_github_sync_preserves_expected_http_errors(client, auth_headers, monkey
         "src.routes.sync.sync_github_route.sync_github_controller",
         raise_not_found,
     )
+    state = client.post(
+        "/sync/github/oauth/state",
+        headers=auth_headers,
+    ).json()["state"]
     response = client.post(
         "/sync/github",
-        json={"access_token": "github-token"},
+        json={"code": "oauth-code", "state": state},
         headers=auth_headers,
     )
 

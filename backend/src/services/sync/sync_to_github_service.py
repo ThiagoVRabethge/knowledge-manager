@@ -36,19 +36,22 @@ def sync_to_github_service(session: Session, user_id: str, access_token: str) ->
         "Authorization": f"token {access_token}",
         "Accept": "application/vnd.github.v3+json",
     }
-    user_response = requests.get("https://api.github.com/user", headers=headers)
+    user_response = requests.get(
+        "https://api.github.com/user", headers=headers, timeout=30
+    )
     if user_response.status_code != 200:
         raise HTTPException(status_code=400, detail="Invalid GitHub token")
 
     github_user = user_response.json()
     repo_name = "knowledge-backup"
     repo_api_url = f"https://api.github.com/repos/{github_user['login']}/{repo_name}"
-    repo_check = requests.get(repo_api_url, headers=headers)
+    repo_check = requests.get(repo_api_url, headers=headers, timeout=30)
     if repo_check.status_code == 404:
         create_repo = requests.post(
             "https://api.github.com/user/repos",
             headers=headers,
             json={"name": repo_name, "private": True, "auto_init": True},
+            timeout=30,
         )
         if create_repo.status_code not in (201, 422):
             raise HTTPException(status_code=400, detail="Failed to create repository")
@@ -84,7 +87,9 @@ def sync_to_github_service(session: Session, user_id: str, access_token: str) ->
             ).rstrip()
             file_path = f"{folder_path}{safe_title.replace(' ', '-')}.md"
             content_response = requests.get(
-                f"{repo_api_url}/contents/{file_path}", headers=headers
+                f"{repo_api_url}/contents/{file_path}",
+                headers=headers,
+                timeout=30,
             )
             sha = (
                 content_response.json().get("sha")
@@ -101,6 +106,7 @@ def sync_to_github_service(session: Session, user_id: str, access_token: str) ->
                 f"{repo_api_url}/contents/{file_path}",
                 headers=headers,
                 json=payload,
+                timeout=30,
             )
             if put_response.status_code in (200, 201):
                 uploaded += 1
@@ -127,7 +133,9 @@ def sync_to_github_service(session: Session, user_id: str, access_token: str) ->
             markdown += "*Nenhum link nesta coleção.*\\n"
 
         content_response = requests.get(
-            f"{repo_api_url}/contents/{file_path}", headers=headers
+            f"{repo_api_url}/contents/{file_path}",
+            headers=headers,
+            timeout=30,
         )
         sha = (
             content_response.json().get("sha")
@@ -144,6 +152,7 @@ def sync_to_github_service(session: Session, user_id: str, access_token: str) ->
             f"{repo_api_url}/contents/{file_path}",
             headers=headers,
             json=payload,
+            timeout=30,
         )
         if put_response.status_code in (200, 201):
             uploaded += 1

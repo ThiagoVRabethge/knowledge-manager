@@ -16,6 +16,7 @@ export function AIChatPanel({
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [pendingMessage, setPendingMessage] = useState("");
+  const [pendingAssistant, setPendingAssistant] = useState("");
   const [copiedMessageId, setCopiedMessageId] = useState(null);
   const [copyErrorId, setCopyErrorId] = useState(null);
   const messagesEndRef = useRef(null);
@@ -26,18 +27,22 @@ export function AIChatPanel({
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chat?.messages, sending]);
+  }, [chat?.messages, pendingAssistant, sending]);
 
   const send = async () => {
     const content = draft.trim();
     if (!content || sending) return;
     setSending(true);
     setPendingMessage(content);
+    setPendingAssistant("");
     try {
-      const sent = await onSend(content);
+      const sent = await onSend(content, (text) => {
+        setPendingAssistant((current) => current + text);
+      });
       if (sent) setDraft("");
     } finally {
       setPendingMessage("");
+      setPendingAssistant("");
       setSending(false);
     }
   };
@@ -138,7 +143,16 @@ export function AIChatPanel({
             </div>
           </article>
         )}
-        {sending && (
+        {pendingAssistant && (
+          <article className="ai-chat-message ai-chat-message-assistant">
+            <div className="ai-chat-message-content">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {pendingAssistant}
+              </ReactMarkdown>
+            </div>
+          </article>
+        )}
+        {sending && !pendingAssistant && (
           <div className="ai-chat-thinking" role="status">
             <LoaderCircle size={16} className="ai-chat-spinner" />
             <span>Pensando...</span>

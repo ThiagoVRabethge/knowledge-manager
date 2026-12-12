@@ -79,6 +79,7 @@ export default function HomePage() {
     createChat: createAIChat,
     getChat,
     sendMessage,
+    sendMessageStream,
     saveMessageAsNote,
     deleteChat,
   } = useAIChats(activeWorkspace?.id);
@@ -363,13 +364,19 @@ export default function HomePage() {
     });
   }, [activeWorkspaceId, createAIChat, clearSelection, runAction]);
 
-  const handleSendChatMessage = useCallback(async (content) => {
+  const handleSendChatMessage = useCallback(async (content, onChunk) => {
     if (!selectedChatId) return false;
     const chatId = selectedChatId;
     const workspaceId = activeWorkspaceId;
     const requestId = selectionRequest.current;
     return runAction(async () => {
-      const updated = await sendMessage(chatId, content);
+      let updated;
+      try {
+        updated = await sendMessageStream(chatId, content, onChunk);
+      } catch (error) {
+        if (onChunk) throw error;
+        updated = await sendMessage(chatId, content);
+      }
       if (
         activeWorkspaceIdRef.current !== workspaceId ||
         selectionRequest.current !== requestId ||
@@ -380,7 +387,13 @@ export default function HomePage() {
       setCurrentChat(updated);
       return updated;
     });
-  }, [activeWorkspaceId, selectedChatId, sendMessage, runAction]);
+  }, [
+    activeWorkspaceId,
+    selectedChatId,
+    sendMessage,
+    sendMessageStream,
+    runAction,
+  ]);
 
   const handleDeleteChat = useCallback(async (chatId) => {
     return runAction(async () => {

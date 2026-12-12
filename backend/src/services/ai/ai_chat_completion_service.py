@@ -1,4 +1,5 @@
 import logging
+from collections.abc import AsyncIterator
 
 import httpx
 from fastapi import HTTPException
@@ -6,14 +7,17 @@ from fastapi import HTTPException
 from src.services.ai.gemini_client import (
     DEFAULT_GEMINI_MODELS,
     generate_gemini_content,
+    stream_gemini_content,
 )
 
 logger = logging.getLogger(__name__)
 
 
-async def ai_chat_completion_service(
-    history: list[dict[str, str]], message: str, workspace_context: str
-) -> str:
+def _completion_body(
+    history: list[dict[str, str]],
+    message: str,
+    workspace_context: str,
+) -> dict[str, object]:
     contents = [
         {
             "role": "model" if item["role"] == "assistant" else "user",
@@ -22,7 +26,7 @@ async def ai_chat_completion_service(
         for item in history
     ]
     contents.append({"role": "user", "parts": [{"text": message}]})
-    body = {
+    return {
         "systemInstruction": {
             "parts": [
                 {
@@ -45,6 +49,12 @@ async def ai_chat_completion_service(
         "contents": contents,
         "generationConfig": {"temperature": 0.4, "maxOutputTokens": 8192},
     }
+
+
+async def ai_chat_completion_service(
+    history: list[dict[str, str]], message: str, workspace_context: str
+) -> str:
+    body = _completion_body(history, message, workspace_context)
     try:
         response = await generate_gemini_content(body, timeout=45)
     except ValueError as error:
@@ -117,3 +127,26 @@ async def ai_chat_completion_service(
             ),
         )
     return answer
+
+
+async def stream_ai_chat_completion_service(
+    history: list[dict[str, str]],
+    message: str,
+    workspace_context: str,
+) -> AsyncIterator[str]:
+    body = _completion_body(history, message, workspace_context)
+    try:
+        async for text in stream_gemini_content(body, timeout=45):
+            yield text
+    except ValueError as error:
+        raise HTTPException(
+            status_code=503, detail="O serviço de IA não está configurado."
+        ) from error
+    except httpx.HTTPStatusError as error:
+        raise HTTPException(
+            status_code=502, detail="O provedor de IA não conseguiu responder."
+        ) from error
+    except httpx.RequestError as error:
+        raise HTTPException(
+            status_code=502, detail="Não foi possível conectar ao serviço de IA."
+        ) from error
